@@ -56,20 +56,11 @@ class LOG4CXX_EXPORT FormattingInfo : public virtual LOG4CXX_NS::helpers::Object
 		 * @param leftAlign left align if true.
 		 * @param minLength minimum length.
 		 * @param maxLength maximum length.
-		 */
-		FormattingInfo(
-			const bool leftAlign, const int minLength, const int maxLength);
-
-		/**
-		 * Creates new instance.
-		 * @param leftAlign left align if true.
-		 * @param minLength minimum length.
-		 * @param maxLength maximum length.
 		 * @param leftTruncate if true, characters are removed from the beginning
 		 * of a value longer than \c maxLength, otherwise they are removed from the end.
 		 */
 		FormattingInfo(
-			const bool leftAlign, const int minLength, const int maxLength, const bool leftTruncate);
+			const bool leftAlign, const int minLength, const int maxLength, const bool leftTruncate = true);
 		~FormattingInfo();
 
 		/**

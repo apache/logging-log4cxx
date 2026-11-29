@@ -59,18 +59,6 @@ IMPLEMENT_LOG4CXX_OBJECT(FormattingInfo)
  * @param leftAlign left align if true.
  * @param minLength minimum length.
  * @param maxLength maximum length.
- */
-FormattingInfo::FormattingInfo(
-	const bool leftAlign1, const int minLength1, const int maxLength1) :
-	FormattingInfo(leftAlign1, minLength1, maxLength1, true)
-{
-}
-
-/**
- * Creates new instance.
- * @param leftAlign left align if true.
- * @param minLength minimum length.
- * @param maxLength maximum length.
  * @param leftTruncate truncate from the beginning if true, from the end otherwise.
  */
 FormattingInfo::FormattingInfo(
