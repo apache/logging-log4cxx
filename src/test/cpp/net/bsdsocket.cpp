@@ -217,7 +217,6 @@ struct BSDSocket::Data : public Socket::SocketPrivate
 {
 	int m_inetType;                 //!< SOCK_DGRAM or SOCK_STREAM
 	int m_inetFamily;               //!< AF_INET or AF_INET6
-	InfoType* m_remote{ 0 };        //!< A chain of interfaces on which data may be sent and received
 	HandleType m_handle{ -1 };      //!< The handle for send and receive
 	SockAddrPtr m_remoteAddress{ std::make_unique<SockAddrType>() };
 	SockSizeType m_remoteAddressSize{ 0 };
@@ -341,6 +340,18 @@ BSDSocket::Data::write(ByteBuffer& data)
 	void
 BSDSocket::Data::setRemote(const InetAddressPtr& address, int port)
 {
+	// RAII semantics for the InfoType struct used in getaddrinfo
+	struct InfoTypeCleanup{
+		InfoType* remote = nullptr;  //!< A chain of interfaces on which data may be sent and received
+
+		~InfoTypeCleanup(){
+			if(remote){
+				freeaddrinfo(remote);
+			}
+		}
+	};
+
+	InfoTypeCleanup remote;
 	LOG4CXX_ENCODE_CHAR(hostAddress, address->getHostAddress());
 	LOGLOG_DEBUG(m_logLabel, "setRemote:"
 		<< " hostAddress " << hostAddress
@@ -353,7 +364,7 @@ BSDSocket::Data::setRemote(const InetAddressPtr& address, int port)
 	hints.ai_family = m_inetFamily;
 	hints.ai_socktype = m_inetType;
 	auto service = std::to_string(port);
-	int rs = getaddrinfo(hostAddress.c_str(), service.c_str(), &hints, &m_remote);
+	int rs = getaddrinfo(hostAddress.c_str(), service.c_str(), &hints, &remote.remote);
 #ifdef WIN32
 	if (0 != rs)
 		throw UnexpectedSystemError(rs, "getaddrinfo");
@@ -365,8 +376,8 @@ BSDSocket::Data::setRemote(const InetAddressPtr& address, int port)
 	else
 		throw UnexpectedSystemError(rs, gai_strerror(rs), "getaddrinfo");
 #endif
-	setRemoteAddress(m_remote->ai_addr, m_remote->ai_addrlen);
-	setInternetPort(m_remote->ai_addr, port);
+	setRemoteAddress(remote.remote->ai_addr, remote.remote->ai_addrlen);
+	setInternetPort(remote.remote->ai_addr, port);
 }
 
 // Initialise \c m_remoteAddress from \c data

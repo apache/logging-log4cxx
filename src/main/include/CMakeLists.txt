@@ -192,7 +192,9 @@ endif()
 # A target for the convenience of working with headers in the IDE
 file(GENERATE
      OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/empty-lib-stub.cpp
-     CONTENT "namespace {int someUnused{};}\n"
+     CONTENT "#pragma GCC diagnostic ignored \"-Wunused-variable\"\n \
+     namespace {int someUnused{};}\n \
+     \n"
 )
 file(GLOB_RECURSE HEADERS log4cxx/*)
 if(NOT LOG4CXX_DOMCONFIGURATOR_SUPPORT)
