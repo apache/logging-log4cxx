@@ -182,10 +182,6 @@ class LOG4CXX_EXPORT TelnetAppender : public AppenderSkeleton
 		TelnetAppender(const TelnetAppender&);
 		TelnetAppender& operator=(const TelnetAppender&);
 
-		void write(helpers::ByteBuffer&);
-		void writeStatus(const helpers::SocketPtr& socket, const LogString& msg, helpers::Pool& p);
-		void acceptConnections();
-
 		struct TelnetAppenderPriv;
 }; // class TelnetAppender
 
