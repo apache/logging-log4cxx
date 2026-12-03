@@ -84,6 +84,10 @@ struct TelnetAppender::TelnetAppenderPriv : public AppenderSkeletonPrivate
 	helpers::AtExitRegistry::Raii atExitRegistryRaii;
 #endif
 
+	void write(helpers::ByteBuffer&);
+	void writeStatus(const helpers::SocketPtr& socket, const LogString& msg);
+	void acceptConnections();
+
 	void stopAcceptingConnections()
 	{
 		if (!this->serverSocket)
@@ -134,10 +138,10 @@ bool TelnetAppender::activateOptions()
 
 	if (!_priv->sh.joinable())
 		_priv->sh = ThreadUtility::instance()->createThread
-		( LOG4CXX_STR("Log4cxx.") + getName() + LOG4CXX_STR(".acceptor")
-		, &TelnetAppender::acceptConnections
-		, this
-		);
+						( LOG4CXX_STR("Log4cxx.") + getName() + LOG4CXX_STR(".acceptor")
+						, &TelnetAppender::TelnetAppenderPriv::acceptConnections
+						, _priv
+						);
 	return true;
 }
 
@@ -224,10 +228,10 @@ void TelnetAppender::TelnetAppenderPriv::shutdown()
 }
 
 
-void TelnetAppender::write(ByteBuffer& buf)
+void TelnetAppender::TelnetAppenderPriv::write(ByteBuffer& buf)
 {
 	int connectionNumber{ 0 };
-	for (auto& item :_priv->connections)
+	for (auto& item : this->connections)
 	{
 		++connectionNumber;
 		if (item.s)
@@ -247,27 +251,28 @@ void TelnetAppender::write(ByteBuffer& buf)
 					msg += LOG4CXX_STR(" sentCount ");
 					helpers::StringHelper::toString(item.sentCount, msg);
 					msg += LOG4CXX_STR("/");
-					helpers::StringHelper::toString(_priv->eventCount, msg);
+					helpers::StringHelper::toString(this->eventCount, msg);
 					helpers::LogLog::warn(msg, e);
 				}
 				item.s.reset();
-				_priv->activeConnections--;
+				--this->activeConnections;
 			}
 		}
 	}
 }
 
-void TelnetAppender::writeStatus(const SocketPtr& socket, const LogString& msg, Pool& p)
+void TelnetAppender::TelnetAppenderPriv::writeStatus(const SocketPtr& socket, const LogString& msg)
 {
-	size_t bytesSize = msg.size() * 2 + 10;
-	char* bytes = p.pstralloc(bytesSize);
+	size_t expectedByteCount = msg.size() * 2 + 10;
+	std::vector<char> memory(expectedByteCount);
+	char* bytes = memory.data();
 
 	LogString::const_iterator msgIter(msg.begin());
-	ByteBuffer buf(bytes, bytesSize);
+	ByteBuffer buf(bytes, expectedByteCount);
 
 	while (msgIter != msg.end())
 	{
-		CharsetEncoder::encode(_priv->encoder, msg, msgIter, buf);
+		CharsetEncoder::encode(this->encoder, msg, msgIter, buf);
 		buf.flip();
 		socket->write(buf);
 		buf.clear();
@@ -279,18 +284,18 @@ void TelnetAppender::append( const spi::LoggingEventPtr& event )
 	++_priv->eventCount;
 	if (0 < _priv->activeConnections)
 	{
-		helpers::Pool tempPool;
 		LogString msg;
 		if (_priv->layout)
 			_priv->layout->format(msg, event);
 		else
 			msg = event->getRenderedMessage();
 		msg.append(LOG4CXX_STR("\r\n"));
-		size_t bytesSize = msg.size() * 2 + 10;
-		char* bytes = tempPool.pstralloc(bytesSize);
+		size_t expectedByteCount = msg.size() * 2 + 10;
+		std::vector<char> memory(expectedByteCount);
+		char* bytes = memory.data();
 
 		LogString::const_iterator msgIter(msg.begin());
-		ByteBuffer buf(bytes, bytesSize);
+		ByteBuffer buf(bytes, expectedByteCount);
 
 		std::lock_guard<std::recursive_mutex> lock(_priv->mutex);
 
@@ -298,13 +303,13 @@ void TelnetAppender::append( const spi::LoggingEventPtr& event )
 		{
 			CharsetEncoder::encode(_priv->encoder, msg, msgIter, buf);
 			buf.flip();
-			write(buf);
+			_priv->write(buf);
 			buf.clear();
 		}
 	}
 }
 
-void TelnetAppender::acceptConnections()
+void TelnetAppender::TelnetAppenderPriv::acceptConnections()
 {
 
 	// main loop; is left when This->closed is != 0 after an accept()
@@ -312,25 +317,23 @@ void TelnetAppender::acceptConnections()
 	{
 		try
 		{
-			SocketPtr newClient = _priv->serverSocket->accept();
-			newClient->setNonBlocking(_priv->nonBlocking);
-			bool done = _priv->closed;
+			SocketPtr newClient = this->serverSocket->accept();
+			newClient->setNonBlocking(this->nonBlocking);
+			bool done = this->closed;
 
 			if (done)
 			{
-				Pool p;
-				writeStatus(newClient, LOG4CXX_STR("Log closed.\r\n"), p);
+				writeStatus(newClient, LOG4CXX_STR("Log closed.\r\n"));
 				newClient->close();
 
 				break;
 			}
 
-			size_t count = _priv->activeConnections;
+			size_t count = this->activeConnections;
 
-			if (count >= _priv->connections.size())
+			if (count >= this->connections.size())
 			{
-				Pool p;
-				writeStatus(newClient, LOG4CXX_STR("Too many connections.\r\n"), p);
+				writeStatus(newClient, LOG4CXX_STR("Too many connections.\r\n"));
 				newClient->close();
 			}
 			else
@@ -338,22 +341,22 @@ void TelnetAppender::acceptConnections()
 				//
 				//   find unoccupied connection
 				//
-				std::lock_guard<std::recursive_mutex> lock(_priv->mutex);
+				std::lock_guard<std::recursive_mutex> lock(this->mutex);
 
 				int connectionNumber{ 0 };
-				for (auto& item : _priv->connections)
+				for (auto& item : this->connections)
 				{
 					++connectionNumber;
 					if (!item.s)
 					{
 						item = Connection{ newClient, 0 };
-						_priv->activeConnections++;
+						++this->activeConnections;
 						if (helpers::LogLog::isDebugEnabled())
 						{
 							LogString msg = LOG4CXX_STR("TelnetAppender new connection ");
 							helpers::StringHelper::toString(connectionNumber, msg);
 							msg += LOG4CXX_STR("/");
-							helpers::StringHelper::toString(_priv->activeConnections, msg);
+							helpers::StringHelper::toString(this->activeConnections, msg);
 							helpers::LogLog::debug(msg);
 						}
 
@@ -361,23 +364,22 @@ void TelnetAppender::acceptConnections()
 					}
 				}
 
-				Pool p;
 				LogString oss(LOG4CXX_STR("TelnetAppender v1.0 ("));
 				StringHelper::toString((int) count + 1, oss);
 				oss += LOG4CXX_STR(" active connections)\r\n\r\n");
-				writeStatus(newClient, oss, p);
+				writeStatus(newClient, oss);
 			}
 		}
 		catch (const InterruptedIOException&)
 		{
-			if (_priv->closed)
+			if (this->closed)
 			{
 				break;
 			}
 		}
 		catch (const Exception& e)
 		{
-			if (!_priv->closed)
+			if (!this->closed)
 			{
 				LogLog::error(LOG4CXX_STR("Encountered error while in SocketHandler loop."), e);
 			}
