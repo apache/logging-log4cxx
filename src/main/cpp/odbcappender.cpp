@@ -134,6 +134,7 @@ ODBCAppender::~ODBCAppender()
 #define RULES_PUT(spec, cls) \
 	specs.insert(PatternMap::value_type(LogString(LOG4CXX_STR(spec)), cls ::newInstance))
 
+#if LOG4CXX_HAVE_ODBC
 static PatternMap getFormatSpecifiers()
 {
 	PatternMap specs;
@@ -156,6 +157,7 @@ static PatternMap getFormatSpecifiers()
 	}
 	return specs;
 }
+#endif
 
 void ODBCAppender::setOption(const LogString& option, const LogString& value)
 {
@@ -600,6 +602,8 @@ void ODBCAppender::ODBCAppenderPriv::flushBuffer()
 				throw SQLException(SQL_HANDLE_STMT, this->preparedStatement, LOG4CXX_STR("Failed to execute prepared statement"));
 			}
 		}
+#else
+		(void)logEvent;
 #endif
 	}
 
@@ -615,7 +619,7 @@ void ODBCAppender::setSql(const LogString& s)
 	// A basic check which disallows multiple SQL statements - for defense-in-depth security.
 	// Allow a semicolan in a quoted context or as the last character.
 	logchar currentQuote{ 0 };
-	int charCount{ 0 };
+	size_t charCount{ 0 };
 	for (auto ch : s)
 	{
 		++charCount;

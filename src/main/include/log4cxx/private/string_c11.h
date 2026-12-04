@@ -20,6 +20,7 @@
 #define __STDC_WANT_LIB_EXT1__ 1
 #include <string.h>
 
+
 #if !defined(__STDC_LIB_EXT1__) && !defined(__STDC_SECURE_LIB__)
 #include <limits.h>
 #if !defined(RSIZE_MAX) && defined(SSIZE_MAX)
@@ -28,6 +29,15 @@
 #define RSIZE_MAX (2 << 20)
 #endif
 
+#if defined(__has_cpp_attribute) && __has_cpp_attribute(maybe_unused)
+	#define LOG4CXX_MAYBE_UNUSED [[maybe_unused]]
+#elif defined(__GNUC__)
+	#define LOG4CXX_MAYBE_UNUSED __attribute__((unused))
+#else
+	#define LOG4CXX_MAYBE_UNUSED
+#endif
+
+LOG4CXX_MAYBE_UNUSED
 static size_t strnlen_s( const char *str, size_t strsz )
 {
 	size_t result = 0;
@@ -37,6 +47,8 @@ static size_t strnlen_s( const char *str, size_t strsz )
 		++result;
 	return result;
 }
+
+LOG4CXX_MAYBE_UNUSED
 static int strcat_s(char* destArg, size_t destsz, const char* src)
 {
 	if (!src || !destArg || RSIZE_MAX < destsz)
@@ -61,6 +73,7 @@ static int strcat_s(char* destArg, size_t destsz, const char* src)
 	}
 	return 0;
 }
+
 #endif
 
 #endif /* LOG4CXX_STRING_C11_H */

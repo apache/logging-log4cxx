@@ -652,7 +652,7 @@ public:
 		tests.at(5) = &TimeBasedRollingTest::test5;
 		tests.at(6) = &TimeBasedRollingTest::test6;
 
-		for (int numTest = 1; numTest < tests.size(); ++numTest)
+		for (int numTest = 1; numTest < static_cast<int>(tests.size()); ++numTest)
 		{
 			Test test(tests.at(numTest));
 			if (!test)

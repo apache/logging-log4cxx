@@ -48,7 +48,7 @@ auto VectorAppender::getEvent(int eventNumber) const -> spi::LoggingEventPtr
 {
 	std::lock_guard<std::mutex> lock(this->vectorMutex);
 	spi::LoggingEventPtr result;
-	if (0 < eventNumber && eventNumber <= this->vector.size())
+	if (0 < eventNumber && eventNumber <= static_cast<int>(this->vector.size()))
 		result = this->vector[eventNumber - 1];
 	return result;
 }

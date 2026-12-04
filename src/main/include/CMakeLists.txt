@@ -194,6 +194,10 @@ file(GENERATE
      OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/empty-lib-stub.cpp
      CONTENT "namespace {int someUnused{};}\n"
 )
+set_source_files_properties(
+    ${CMAKE_CURRENT_BINARY_DIR}/empty-lib-stub.cpp
+    PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:GNU,Clang>:-Wno-unused-variable>"
+)
 file(GLOB_RECURSE HEADERS log4cxx/*)
 if(NOT LOG4CXX_DOMCONFIGURATOR_SUPPORT)
     list(REMOVE_ITEM HEADERS "xml/domconfigurator.h")

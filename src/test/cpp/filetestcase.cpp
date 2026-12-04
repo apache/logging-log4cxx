@@ -196,7 +196,7 @@ public:
 
 		int read(ByteBuffer& dst) override
 		{
-			auto availableBytes = m_data.remaining();
+			auto availableBytes = static_cast<int>(m_data.remaining());
 			if (availableBytes < 1)
 				return -1;
 			int count = 0;

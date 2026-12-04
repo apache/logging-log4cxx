@@ -136,7 +136,7 @@ void System::addProgramFilePathComponents(Properties& props)
 {
 	// Find the executable file name
 	static const int bufSize = 4096;
-	char buf[bufSize+1] = {0}, pathSepar = '/';
+	char buf[bufSize+1] = {0};
 #if defined(_WIN32)
 	if (0 == GetModuleFileName(NULL, buf, bufSize))
 	{
@@ -145,7 +145,6 @@ void System::addProgramFilePathComponents(Properties& props)
 		LogLog::warn(LOG4CXX_STR("GetModuleFileName error ") + lsErrorCode);
 		return;
 	}
-	pathSepar = '\\';
 #elif defined(__APPLE__)
 	uint32_t bufCount = bufSize;
 	if (0 != _NSGetExecutablePath(buf, &bufCount))

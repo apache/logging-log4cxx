@@ -75,7 +75,7 @@ void MDCPatternConverter::format( const spi::LoggingEventPtr& event, LogString& 
 	{
 		LogString value;
 		event->getMDC(m_priv->name, value);
-		if (info.getMaxLength() < value.length())
+		if (static_cast<long unsigned int>(info.getMaxLength()) < value.length())
 		{
 			if (info.isLeftTruncated())
 				toAppendTo.append(value.substr(value.length() - info.getMaxLength()));
