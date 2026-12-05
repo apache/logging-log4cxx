@@ -53,8 +53,10 @@ class LOG4CXX_EXPORT NameAbbreviator : public LOG4CXX_NS::helpers::Object
 		 * Gets an abbreviator.
 		 *
 		 * For example, "%logger{2}" will output only 2 elements of the logger name,
+		 * "%logger{-2}" will output the logger name without its first 2 elements
+		 * (or the whole name if it does not have more than 2 elements),
 		 * "%logger{1.}" will output only the first character of the non-final elements in the name,
-		 * "%logger(1~.2~} will output the first character of the first element, two characters of
+		 * "%logger{1~.2~}" will output the first character of the first element, two characters of
 		 * the second and subsequent elements and will use a tilde to indicate abbreviated characters.
 		 *
 		 * @param pattern abbreviation pattern.
