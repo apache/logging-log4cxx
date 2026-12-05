@@ -118,6 +118,7 @@ target_sources(log4cxx
   defaultloggerfactory.cpp
   defaultrepositoryselector.cpp
   ecslayout.cpp
+  encodingpatternconverter.cpp
   errorhandler.cpp
   exception.cpp
   fallbackerrorhandler.cpp

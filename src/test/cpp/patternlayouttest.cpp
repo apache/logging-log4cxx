@@ -114,6 +114,12 @@ LOGUNIT_CLASS(PatternLayoutTest)
 	LOGUNIT_TEST(testLevelLowerCase);
 	LOGUNIT_TEST(testLevelLabels);
 	LOGUNIT_TEST(testLevelInvalidOptions);
+	LOGUNIT_TEST(testEncodeCRLF);
+	LOGUNIT_TEST(testEncodeHTML);
+	LOGUNIT_TEST(testEncodeXML);
+	LOGUNIT_TEST(testEncodeJSON);
+	LOGUNIT_TEST(testEncodeNestedPattern);
+	LOGUNIT_TEST(testEncodeInvalidOptions);
 	LOGUNIT_TEST_SUITE_END();
 
 	LoggerPtr root;
@@ -1072,6 +1078,94 @@ public:
 		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("INFO")), formatLevel(pattern, Level::getInfo()));
 		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("INFO")), formatLevel(LOG4CXX_STR("%p{}"), Level::getInfo()));
 		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("INFO")), formatLevel(LOG4CXX_STR("%p{length=-1}"), Level::getInfo()));
+	}
+
+	LogString formatMessage(const LogString& pattern, const LogString& message)
+	{
+		PatternLayout layout(pattern);
+		auto event = std::make_shared<spi::LoggingEvent>
+			( LOG4CXX_STR("org.foobar")
+			, Level::getWarn()
+			, message
+			, spi::LocationInfo::getLocationUnavailable()
+			);
+		LogString result;
+		layout.format(result, event);
+		return result;
+	}
+
+	/**
+	 * %enc{pattern}{CRLF} replaces carriage return and line feed characters with \r and \n.
+	 */
+	void testEncodeCRLF()
+	{
+		LogString message(LOG4CXX_STR("first\r\nsecond\nthird"));
+		LogString expected(LOG4CXX_STR("first\\r\\nsecond\\nthird"));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("%enc{%m}{CRLF}"), message));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("%encode{%m}{ crlf }"), message));
+
+		// Other characters are unchanged
+		LogString markup(LOG4CXX_STR("<a href=\"x/y\">'&'\t\\</a>"));
+		LOGUNIT_ASSERT_EQUAL(markup, formatMessage(LOG4CXX_STR("%enc{%m}{CRLF}"), markup));
+	}
+
+	/**
+	 * HTML is the default %enc format.
+	 */
+	void testEncodeHTML()
+	{
+		LogString message(LOG4CXX_STR("<a href=\"x/y\">'&'</a>\r\n"));
+		LogString expected(LOG4CXX_STR("&lt;a href=&quot;x&#x2F;y&quot;&gt;&apos;&amp;&apos;&lt;&#x2F;a&gt;\\r\\n"));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("%enc{%m}"), message));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("%enc{%m}{HTML}"), message));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("%enc{%m}{html}"), message));
+	}
+
+	/**
+	 * %enc{pattern}{XML} replaces the characters that cannot be in an XML attribute value.
+	 */
+	void testEncodeXML()
+	{
+		LogString message(LOG4CXX_STR("<a b=\"c\">'&'</a>\t\r\n"));
+		LogString expected(LOG4CXX_STR("&lt;a b=&quot;c&quot;&gt;&#x27;&amp;&#x27;&lt;/a&gt;&#x9;&#xd;&#xa;"));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("%enc{%m}{XML}"), message));
+	}
+
+	/**
+	 * %enc{pattern}{JSON} replaces the characters that cannot be in a JSON string.
+	 */
+	void testEncodeJSON()
+	{
+		LogString message(LOG4CXX_STR("say \"hi\"\t\\ \x01 /\r\n"));
+		LogString expected(LOG4CXX_STR("{\"message\":\"say \\\"hi\\\"\\t\\\\ \\u0001 /\\r\\n\"}"));
+		LOGUNIT_ASSERT_EQUAL(expected, formatMessage(LOG4CXX_STR("{\"message\":\"%enc{%m}{JSON}\"}"), message));
+	}
+
+	/**
+	 * The %enc pattern can contain conversion specifiers with options and format modifiers,
+	 * and a format modifier of %enc applies to the encoded text.
+	 */
+	void testEncodeNestedPattern()
+	{
+		MDC::put(LOG4CXX_TEST_STR("key"), LOG4CXX_TEST_STR("a\nb"));
+		LogString message(LOG4CXX_STR("x\ny"));
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("[WARN ] foobar {a\\nb} x\\ny"))
+			, formatMessage(LOG4CXX_STR("%enc{[%-5p] %c{1} {%X{key}} %m}{CRLF}"), message));
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("[x\\ny  ] [x\\n]"))
+			, formatMessage(LOG4CXX_STR("[%-6enc{%m}{CRLF}] [%.-3enc{%m}{CRLF}]"), message));
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("&lt;x\\ny&gt;"))
+			, formatMessage(LOG4CXX_STR("%enc{%enc{<%m>}{CRLF}}"), message));
+	}
+
+	/**
+	 * %enc without a pattern outputs nothing and an unknown format name selects HTML.
+	 */
+	void testEncodeInvalidOptions()
+	{
+		LogString message(LOG4CXX_STR("<a\nb>"));
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("[]")), formatMessage(LOG4CXX_STR("[%enc]"), message));
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("[]")), formatMessage(LOG4CXX_STR("[%enc{}{CRLF}]"), message));
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("&lt;a\\nb&gt;")), formatMessage(LOG4CXX_STR("%enc{%m}{bogus}"), message));
 	}
 
 	std::string createMessage(Pool & pool, int i)
