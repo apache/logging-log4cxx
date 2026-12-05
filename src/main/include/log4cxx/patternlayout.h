@@ -121,7 +121,7 @@ LOG4CXX_LIST_DEF(FormattingInfoList, LOG4CXX_NS::pattern::FormattingInfoPtr);
  *      </td>
  *  </tr>
  *  <tr>
- *      <td align="center"><strong>d</strong></td>
+ *      <td align="center"><strong>d</strong><p><strong>date</strong></p></td>
  *      <td>
  *          Used to output the date of the logging event. The date conversion specifier may
  *          be followed by a set of braces containing a date and time pattern string
@@ -129,6 +129,17 @@ LOG4CXX_LIST_DEF(FormattingInfoList, LOG4CXX_NS::pattern::FormattingInfoPtr);
  *          <em>ISO8601</em>, <em>UNIX</em> or <em>UNIX_MILLIS</em>. For example, <strong>%%d{HH:mm:ss,SSS}</strong>,
  *          <strong>%%d{dd&nbsp;MMM&nbsp;yyyy&nbsp;HH:mm:ss,SSS}</strong> or <strong>%%d{DATE}</strong>. If no
  *          date format specifier is given then ISO8601 format is assumed.
+ *          <p>
+ *              A date format specifier that contains a <strong>%</strong> character is passed to
+ *              <a href="https://en.cppreference.com/w/cpp/chrono/c/strftime">strftime</a>,
+ *              for example, <strong>%%d{%%Y-%%m-%%d %%H:%%M:%%S}</strong>.
+ *          </p>
+ *          <p>
+ *              The date is output in the local time zone unless the date format specifier is followed by
+ *              a second set of braces containing a time zone, either <em>GMT</em> or an offset from GMT
+ *              such as <em>GMT+10</em> or <em>GMT-05:30</em>.
+ *              For example, <strong>%%d{ISO8601}{GMT}</strong> outputs the date and time in UTC.
+ *          </p>
  *          <p>
  *              <strong>%%d{UNIX}</strong> outputs the number of seconds and <strong>%%d{UNIX_MILLIS}</strong>
  *              the number of milliseconds elapsed since 1970-01-01T00:00:00Z (the Unix epoch).
