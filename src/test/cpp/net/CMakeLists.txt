@@ -39,6 +39,10 @@ foreach(fileName IN LISTS NET_TESTS)
     add_executable(${fileName} "${fileName}.cpp")
     if(${fileName} STREQUAL socketappendertestcase)
         target_sources(socketappendertestcase PRIVATE bsdsocket.cpp)
+	set_source_files_properties(
+	    ${CMAKE_CURRENT_LIST_DIR}/bsdsocket.cpp
+	    PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:GNU,Clang>:-Wno-unused-function>"
+	)
     endif()
 endforeach()
 

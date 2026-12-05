@@ -316,7 +316,6 @@ TimeBasedRollingPolicy::~TimeBasedRollingPolicy(){}
 
 bool TimeBasedRollingPolicy::activateOptions()
 {
-	bool result = true;
 	// find out period from the filename pattern
 	if (getFileNamePattern().length() > 0)
 	{
@@ -325,16 +324,15 @@ bool TimeBasedRollingPolicy::activateOptions()
 	else
 	{
 		LogLog::warn(LOG4CXX_STR("The FileNamePattern option must be provided"));
-		return false;;
+		return false;
 	}
 
 	if (!getDatePatternConverter())
 	{
 		LogLog::warn(LOG4CXX_STR("The FileNamePattern option must contain a date conversion specifier"));
-		return false;;
+		return false;
 	}
 
-	Pool pool;
 	LogString buf;
 	ObjectPtr obj = std::make_shared<Date>();
 	formatFileName(obj, buf);

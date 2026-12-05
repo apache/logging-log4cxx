@@ -411,7 +411,7 @@ class AsyncAppenderTestCase : public AppenderSkeletonTestCase
 			{
 				LOGUNIT_ASSERT_EQUAL(item.second, LEN);
 			}
-			for (size_t i = 0; i < LEN; i++)
+			for (size_t i = 0; i < static_cast<size_t>(LEN); i++)
 				LOGUNIT_ASSERT_EQUAL(msgCount[i], threadCount);
 		}
 
@@ -740,7 +740,7 @@ class AsyncAppenderTestCase : public AppenderSkeletonTestCase
 			{
 				LOG4CXX_INFO_ASYNC(root, "message" << i);
 			}
-			auto allEventsReceived = vectorAppender->waitForEventCount(LEN, std::chrono::milliseconds( 100 ) );
+			vectorAppender->waitForEventCount(LEN, std::chrono::milliseconds( 100 ) );
 			asyncAppender->close();
 
 			// Check all message were received
@@ -895,7 +895,7 @@ class AsyncAppenderTestCase : public AppenderSkeletonTestCase
 						try
 						{
 							auto msgNumber = StringHelper::toInt(message.substr(pos));
-							if (messageCount.size() <= msgNumber)
+							if (static_cast<int>(messageCount.size()) <= msgNumber)
 								messageCount.resize(msgNumber + 1);
 							++messageCount[msgNumber];
 						}

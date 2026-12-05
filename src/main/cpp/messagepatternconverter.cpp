@@ -77,7 +77,7 @@ void MessagePatternConverter::format( const spi::LoggingEventPtr& event, LogStri
 {
 	auto& msg = event->getRenderedMessage();
 	auto& info = getFormattingInfo();
-	if (info.getMaxLength() < msg.length())
+	if (static_cast<long unsigned int>(info.getMaxLength()) < msg.length())
 	{
 		if (info.isLeftTruncated())
 			toAppendTo.append(&msg[msg.length() - info.getMaxLength()], info.getMaxLength());

@@ -45,7 +45,7 @@ void NDCPatternConverter::format( const spi::LoggingEventPtr& event, LogString& 
 	if (event->getNDC(value))
 	{
 		auto& info = getFormattingInfo();
-		if (info.getMaxLength() < value.length())
+		if (static_cast<long unsigned int>(info.getMaxLength()) < value.length())
 		{
 			if (info.isLeftTruncated())
 				toAppendTo.append(value.substr(value.length() - info.getMaxLength()));

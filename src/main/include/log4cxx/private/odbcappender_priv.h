@@ -59,9 +59,9 @@ struct ODBCAppender::ODBCAppenderPriv : public AppenderSkeleton::AppenderSkeleto
 		: AppenderSkeletonPrivate()
 		, connection(0)
 		, env(0)
-		, preparedStatement(0)
 		, bufferSize(1)
 		, timeZone(helpers::TimeZone::getDefault())
+		, preparedStatement(0)
 #if LOG4CXX_EVENTS_AT_EXIT
 		, atExitRegistryRaii(std::move(atExitActivated))
 #endif

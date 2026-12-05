@@ -533,16 +533,13 @@ public:
 
 	void encodeCharsetName2()
 	{
-		logchar lascii[0x60];
 		char ascii[0x60];
 
 		for (int i = 0; i < 0x5F; i++)
 		{
-			lascii[i] = i + 0x20;
 			ascii[i] = i + 0x20;
 		}
 
-		lascii[0x5F] = 0;
 		ascii[0x5F] = 0;
 		std::string encoded(Transcoder::encodeCharsetName(LogString(ascii)));
 		LOGUNIT_ASSERT_EQUAL(std::string(" !\"#$%&'()*+,-./"), encoded.substr(0, 0x10));

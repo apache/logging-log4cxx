@@ -126,7 +126,6 @@ void Transform::appendEscapingCDATA(
 	LogString& buf, const LogString& input)
 {
 	static const LogString CDATA_END(LOG4CXX_STR("]]>"));
-	const LogString::size_type CDATA_END_LEN = 3;
 	static const LogString CDATA_EMBEDED_END(LOG4CXX_STR("]]&gt;<![CDATA["));
 	auto start = input.begin();
 	for (auto nextCodePoint = start; input.end() != nextCodePoint; )
@@ -134,12 +133,12 @@ void Transform::appendEscapingCDATA(
 		bool cdataEnd = false;
 		auto lastCodePoint = nextCodePoint;
 		auto ch = Transcoder::getCodePoint(input, nextCodePoint);
-		if (CDATA_END[0] == ch && input.end() != nextCodePoint)
+		if (static_cast<unsigned int>(CDATA_END[0]) == ch && input.end() != nextCodePoint)
 		{
 			lastCodePoint = nextCodePoint;
-			if (CDATA_END[1] != Transcoder::decode(input, nextCodePoint) ||
+			if (static_cast<unsigned int>(CDATA_END[1]) != Transcoder::decode(input, nextCodePoint) ||
 				input.end() == nextCodePoint ||
-				CDATA_END[2] != Transcoder::decode(input, nextCodePoint))
+				static_cast<unsigned int>(CDATA_END[2]) != Transcoder::decode(input, nextCodePoint))
 			{
 				nextCodePoint = lastCodePoint;
 				continue;

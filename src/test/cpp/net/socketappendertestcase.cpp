@@ -111,8 +111,10 @@ class SocketAppenderTestCase : public AppenderSkeletonTestCase
 				}
 			};
 			std::vector<std::thread> loggingThread;
-			for (auto i : {0, 1})
+			for (auto i : {0, 1}){
+				(void)i;
 				loggingThread.emplace_back(doLogging);
+			}
 
 			helpers::SocketPtr incomingSocket;
 			try
@@ -151,7 +153,7 @@ class SocketAppenderTestCase : public AppenderSkeletonTestCase
 							try
 							{
 								auto msgNumber = std::stoi(line.substr(pos));
-								if (messageCount.size() <= msgNumber)
+								if (static_cast<int>(messageCount.size()) <= msgNumber)
 									messageCount.resize(msgNumber + 1);
 								++messageCount[msgNumber];
 							}

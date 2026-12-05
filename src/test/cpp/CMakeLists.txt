@@ -204,3 +204,8 @@ foreach(testName IN LISTS ALL_LOG4CXX_TESTS)
 endforeach()
 
 target_compile_definitions(locationdisabledtest PRIVATE LOG4CXX_DISABLE_LOCATION_INFO)
+
+set_source_files_properties(
+    ${CMAKE_CURRENT_LIST_DIR}/optionhandlertest.cpp
+    PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:GNU,Clang>:-Wno-deprecated-declarations>"
+)
