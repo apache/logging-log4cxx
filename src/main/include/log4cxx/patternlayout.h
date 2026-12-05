@@ -136,6 +136,31 @@ LOG4CXX_LIST_DEF(FormattingInfoList, LOG4CXX_NS::pattern::FormattingInfoPtr);
  *      </td>
  *  </tr>
  *  <tr>
+ *      <td align="center"><strong>enc</strong><p><strong>encode</strong></p></td>
+ *      <td>
+ *          Used to output the result of a nested conversion pattern
+ *          after replacing the characters that have a special meaning in a selected format.
+ *          The <strong>enc</strong> conversion specifier must be followed by a set of braces
+ *          containing the nested conversion pattern and can be followed by a second set of braces
+ *          containing the format name:
+ *          - <code>HTML</code> (the default) replaces carriage return and line feed characters
+ *            with <code>\\r</code> and <code>\\n</code>
+ *            and the characters <code>&amp;&lt;&gt;"'/</code> with HTML character entity references.
+ *          - <code>XML</code> replaces the characters <code>&amp;&lt;&gt;"'</code>,
+ *            tab, carriage return and line feed with XML entity or character references.
+ *          - <code>JSON</code> replaces the characters that are not allowed in a JSON string
+ *            with the escape sequences used by JSONLayout.
+ *          - <code>CRLF</code> replaces carriage return and line feed characters
+ *            with <code>\\r</code> and <code>\\n</code>.
+ *
+ *          <p>
+ *              For example, <strong>%%enc{%%m}{CRLF}</strong> outputs a message that contains line breaks on a single line,
+ *              <strong>%%enc{[%%t] %%c %%x %%m}{CRLF}</strong> also does that for the thread name, logger name and NDC,
+ *              and <strong>{"message":"%%enc{%%m}{JSON}"}</strong> outputs a valid JSON document.
+ *          </p>
+ *      </td>
+ *  </tr>
+ *  <tr>
  *      <td align="center"><strong>f</strong></td>
  *      <td>
  *          Used to output the short file name where the logging request was issued.
@@ -296,6 +321,12 @@ LOG4CXX_LIST_DEF(FormattingInfoList, LOG4CXX_NS::pattern::FormattingInfoPtr);
  *      <td>The sequence %% outputs a single percent sign.</td>
  *  </tr>
  * </table>
+ *
+ * <p>
+ *  The text in a set of braces following a conversion character can contain braces
+ *  when each opening brace has a matching closing brace,
+ *  as in <strong>%%enc{%%d{HH:mm:ss} %%m}{CRLF}</strong>.
+ * </p>
  *
  * <p>
  *  By default the relevant information is output as is. However, with the aid of format

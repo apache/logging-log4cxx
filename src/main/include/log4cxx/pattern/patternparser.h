@@ -91,6 +91,11 @@ class LOG4CXX_EXPORT PatternParser
 
 		/**
 		 * Extract options.
+		 *
+		 * Each option is enclosed in braces and may contain balanced braces.
+		 * When an option does not have a matching closing brace,
+		 * it ends at the first closing brace.
+		 *
 		 * @param pattern conversion pattern.
 		 * @param i start of options.
 		 * @param options array to receive extracted options

@@ -40,6 +40,7 @@
 #include <log4cxx/helpers/loglog.h>
 #include <log4cxx/pattern/classnamepatternconverter.h>
 #include <log4cxx/pattern/datepatternconverter.h>
+#include <log4cxx/pattern/encodingpatternconverter.h>
 #include <log4cxx/pattern/filedatepatternconverter.h>
 #include <log4cxx/pattern/filelocationpatternconverter.h>
 #include <log4cxx/pattern/fulllocationpatternconverter.h>
@@ -82,6 +83,8 @@ LOGUNIT_CLASS(PatternParserTestCase)
 	LOGUNIT_TEST(testBasic1);
 	LOGUNIT_TEST(testBasic2);
 	LOGUNIT_TEST(testMultiOption);
+	LOGUNIT_TEST(testNestedOptions);
+	LOGUNIT_TEST(testEncodeHandlesThrowable);
 	LOGUNIT_TEST(testUnixTime);
 	LOGUNIT_TEST(testThreadUsername);
 	LOGUNIT_TEST(testInvalidPatterns);
@@ -276,6 +279,50 @@ public:
 		assertFormattedEquals(LOG4CXX_STR("%d{HH:mm:ss}{GMT} %d{HH:mm:ss}{GMT-1:62222222} %c  - %m"),
 			getFormatSpecifiers(),
 			expected);
+	}
+
+	/**
+	 * An option can contain balanced braces, for example, a nested conversion pattern.
+	 */
+	void testNestedOptions()
+	{
+		std::vector<OptionsList> extracted;
+		PatternMap rules;
+		rules.insert(PatternMap::value_type(LOG4CXX_STR("x"),
+			[&extracted](const OptionsList& options) -> PatternConverterPtr
+			{
+				extracted.push_back(options);
+				return LiteralPatternConverter::newInstance(LOG4CXX_STR("x"));
+			}));
+
+		assertFormattedEquals(LOG4CXX_STR("%x{%d{HH:mm} {%m}}{CRLF} %x{a{b}c"), rules, LOG4CXX_STR("x xc"));
+		LOGUNIT_ASSERT_EQUAL(size_t(2), extracted.size());
+		LOGUNIT_ASSERT_EQUAL(size_t(2), extracted[0].size());
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("%d{HH:mm} {%m}")), extracted[0][0]);
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("CRLF")), extracted[0][1]);
+		// Without a matching closing brace, the option ends at the first closing brace
+		LOGUNIT_ASSERT_EQUAL(size_t(1), extracted[1].size());
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("a{b")), extracted[1][0]);
+	}
+
+	/**
+	 * An enc converter handles throwable information when its nested pattern does.
+	 */
+	void testEncodeHandlesThrowable()
+	{
+		auto withThrowable = LOG4CXX_NS::cast<LoggingEventPatternConverter>(EncodingPatternConverter::newInstance
+			( { LOG4CXX_STR("%m %throwable"), LOG4CXX_STR("CRLF") }
+			, getFormatSpecifiers()
+			));
+		LOGUNIT_ASSERT(withThrowable);
+		LOGUNIT_ASSERT(withThrowable->handlesThrowable());
+
+		auto withoutThrowable = LOG4CXX_NS::cast<LoggingEventPatternConverter>(EncodingPatternConverter::newInstance
+			( { LOG4CXX_STR("%m") }
+			, getFormatSpecifiers()
+			));
+		LOGUNIT_ASSERT(withoutThrowable);
+		LOGUNIT_ASSERT(!withoutThrowable->handlesThrowable());
 	}
 
 	void testUnixTime()
