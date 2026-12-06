@@ -86,7 +86,7 @@ LOG4CXX_LIST_DEF(FormattingInfoList, LOG4CXX_NS::pattern::FormattingInfoPtr);
  *      <th align="center"><strong>Effect</strong></th>
  *  </tr>
  *  <tr>
- *      <td align="center"><strong>c</strong></td>
+ *      <td align="center"><strong>c</strong><p><strong>logger</strong></p></td>
  *      <td>
  *          Used to output the name of the logger generating the logging event. The <strong>c</strong> conversion specifier
  *          can be optionally followed by <em>precision specifier</em>, that is a decimal
@@ -95,10 +95,23 @@ LOG4CXX_LIST_DEF(FormattingInfoList, LOG4CXX_NS::pattern::FormattingInfoPtr);
  *              If a precision specifier is given, then only the corresponding number of
  *              right most components of the logger name will be printed. By default the
  *              logger name is printed in full.
+ *              A negative precision specifier instead removes the corresponding number of
+ *              left most components, unless the logger name does not have more components than that.
  *          </p>
  *          <p>
  *              For example, for the logger name "a.b.c" the pattern <strong>%c{2}</strong> will
- *              output "b.c".
+ *              output "b.c" and the pattern <strong>%c{-2}</strong> will output "c".
+ *          </p>
+ *          <p>
+ *              The brackets can instead contain an <em>abbreviation pattern</em>, a dot separated list
+ *              holding the number of characters to output from each component (<code>*</code> for all of them),
+ *              optionally followed by a character to output in place of the removed characters.
+ *              The last list item applies to the remaining components.
+ *              The last component of the logger name is always output in full.
+ *          </p>
+ *          <p>
+ *              For example, for the logger name "org.apache.logging.Foo" the pattern <strong>%c{1.}</strong> will
+ *              output "o.a.l.Foo" and the pattern <strong>%c{1.3~}</strong> will output "o.apa~.log~.Foo".
  *          </p>
  *      </td>
  *  </tr>
