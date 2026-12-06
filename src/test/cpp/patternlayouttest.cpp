@@ -110,6 +110,8 @@ LOGUNIT_CLASS(PatternLayoutTest)
 	LOGUNIT_TEST(testAbbreviateManySegmentsDeepHierarchy);
 	LOGUNIT_TEST(testAbbreviateLongFinalSegmentPreserved);
 	LOGUNIT_TEST(testAbbreviateIdempotentOnAlreadyAbbreviated);
+	LOGUNIT_TEST(testAbbreviateDropLeadingSegments);
+	LOGUNIT_TEST(testAbbreviateDropTooManySegments);
 	LOGUNIT_TEST(testLevelLength);
 	LOGUNIT_TEST(testLevelLowerCase);
 	LOGUNIT_TEST(testLevelLabels);
@@ -1005,6 +1007,53 @@ public:
 		LogString result;
 		layout.format(result, event);
 		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("o.a.l.PatternLayout")), result);
+	}
+
+	/**
+	 * A negative precision removes that number of leading segments.
+	 */
+	void testAbbreviateDropLeadingSegments()
+	{
+		auto event = std::make_shared<spi::LoggingEvent>
+			( LOG4CXX_STR("org.apache.log4cxx.PatternLayout")
+			, Level::getInfo()
+			, LOG4CXX_STR("msg")
+			, LOG4CXX_LOCATION
+			);
+		LogString result;
+		PatternLayout(LOG4CXX_STR("%c{-1}|%logger{-2}|%c{ -3 }")).format(result, event);
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("apache.log4cxx.PatternLayout|log4cxx.PatternLayout|PatternLayout")), result);
+
+		// Only the segments of the logger name are removed
+		result.clear();
+		PatternLayout(LOG4CXX_STR("a.b %c{-1}")).format(result, event);
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("a.b apache.log4cxx.PatternLayout")), result);
+	}
+
+	/**
+	 * The name is unchanged when a negative precision would remove every segment, or is zero.
+	 */
+	void testAbbreviateDropTooManySegments()
+	{
+		auto event = std::make_shared<spi::LoggingEvent>
+			( LOG4CXX_STR("org.apache.log4cxx")
+			, Level::getInfo()
+			, LOG4CXX_STR("msg")
+			, LOG4CXX_LOCATION
+			);
+		LogString result;
+		PatternLayout(LOG4CXX_STR("%c{-3}|%c{-10}|%c{-0}|%c{-99999999999}")).format(result, event);
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("org.apache.log4cxx|org.apache.log4cxx|org.apache.log4cxx|org.apache.log4cxx")), result);
+
+		auto noDots = std::make_shared<spi::LoggingEvent>
+			( LOG4CXX_STR("NoDotsHere")
+			, Level::getInfo()
+			, LOG4CXX_STR("msg")
+			, LOG4CXX_LOCATION
+			);
+		result.clear();
+		PatternLayout(LOG4CXX_STR("%c{-1}")).format(result, noDots);
+		LOGUNIT_ASSERT_EQUAL(LogString(LOG4CXX_STR("NoDotsHere")), result);
 	}
 
 	/**

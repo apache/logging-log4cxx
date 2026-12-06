@@ -63,6 +63,8 @@ LogString getConfigurationFileName()
 #if !LOG4CXX_EXPAND_CONFIG_ENV_VAR
 	if (isEnvVar)
 		return configurationFileName;
+#else
+	(void)isEnvVar;
 #endif
 	try
 	{

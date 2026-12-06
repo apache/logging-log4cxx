@@ -176,6 +176,7 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 			auto s = helpers::Socket::create(addr, TEST_PORT);
 			for (auto i : {1, 2, 3})
 			{
+				(void)i;
 				try
 				{
 					apr_sleep(100000);    // 100 milliseconds

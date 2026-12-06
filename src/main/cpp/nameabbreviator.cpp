@@ -114,6 +114,51 @@ class MaxElementAbbreviator : public NameAbbreviator
 };
 
 /**
+ * Abbreviator that drops a number of leading path elements.
+ */
+class DropElementAbbreviator : public NameAbbreviator
+{
+		/**
+		 * Number of leading path elements to remove.
+		 */
+		const int count;
+
+	public:
+		DECLARE_ABSTRACT_LOG4CXX_OBJECT(DropElementAbbreviator)
+		BEGIN_LOG4CXX_CAST_MAP()
+		LOG4CXX_CAST_ENTRY(DropElementAbbreviator)
+		LOG4CXX_CAST_ENTRY_CHAIN(NameAbbreviator)
+		END_LOG4CXX_CAST_MAP()
+		/**
+		 * Create new instance.
+		 * @param count number of leading path elements to remove.
+		 */
+		DropElementAbbreviator(const int count1) : count(count1)
+		{
+		}
+
+		/**
+		 * Remove the first \c count path elements of the name,
+		 * unless the name has \c count or fewer elements.
+		 */
+		void abbreviate(LogString::size_type nameStart, LogString& buf) const override
+		{
+			logchar separ = 0x2E; // '.'
+			LogString::size_type start = nameStart;
+			for (int i = 0; i < count; ++i)
+			{
+				LogString::size_type nextSepar = buf.find(separ, start);
+				if (LogString::npos == nextSepar)
+				{
+					return;
+				}
+				start = nextSepar + 1;
+			}
+			buf.erase(buf.begin() + nameStart, buf.begin() + start);
+		}
+};
+
+/**
  * Fragment of an pattern abbreviator.
  *
  */
@@ -280,6 +325,7 @@ class PatternAbbreviator : public NameAbbreviator
 
 IMPLEMENT_LOG4CXX_OBJECT(NOPAbbreviator)
 IMPLEMENT_LOG4CXX_OBJECT(MaxElementAbbreviator)
+IMPLEMENT_LOG4CXX_OBJECT(DropElementAbbreviator)
 IMPLEMENT_LOG4CXX_OBJECT(PatternAbbreviator)
 
 
@@ -297,7 +343,11 @@ NameAbbreviatorPtr NameAbbreviator::getAbbreviator(const LogString& pattern)
 			return getDefaultAbbreviator();
 		}
 
-		LogString::size_type i = 0;
+		//  a minus sign before the number selects
+		//     the removal of leading elements
+		bool dropLeadingElements = 1 < trimmed.length() && trimmed[0] == 0x2D /* '-' */;
+		LogString::size_type numberStart = dropLeadingElements ? 1 : 0;
+		LogString::size_type i = numberStart;
 
 		while (
 			(i < trimmed.length()) && (trimmed[i] >= 0x30 /* '0' */)
@@ -307,14 +357,14 @@ NameAbbreviatorPtr NameAbbreviator::getAbbreviator(const LogString& pattern)
 		}
 
 		//
-		//  if all blanks and digits
+		//  if all digits after an optional minus sign
 		//
 		if (i == trimmed.length())
 		{
 			int len = 256;
 			try
 			{
-				len = StringHelper::toInt(trimmed);
+				len = StringHelper::toInt(trimmed.substr(numberStart));
 			}
 			catch (const std::out_of_range& ex)
 			{
@@ -325,6 +375,11 @@ NameAbbreviatorPtr NameAbbreviator::getAbbreviator(const LogString& pattern)
 				len = 256;
 			}else if( len < 0 ){
 				len = 0;
+			}
+
+			if (dropLeadingElements)
+			{
+				return std::make_shared<DropElementAbbreviator>(len);
 			}
 
 			return std::make_shared<MaxElementAbbreviator>(len);
