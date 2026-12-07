@@ -32,6 +32,7 @@
 #include <log4cxx/helpers/loglog.h>
 #include <log4cxx/pattern/classnamepatternconverter.h>
 #include <log4cxx/pattern/datepatternconverter.h>
+#include <log4cxx/pattern/encodingpatternconverter.h>
 #include <log4cxx/pattern/filedatepatternconverter.h>
 #include <log4cxx/pattern/filelocationpatternconverter.h>
 #include <log4cxx/pattern/fulllocationpatternconverter.h>
@@ -214,6 +215,13 @@ LOG4CXX_NS::pattern::PatternMap PatternLayout::getFormatSpecifiers()
 
 	RULES_PUT("d", DatePatternConverter);
 	RULES_PUT("date", DatePatternConverter);
+
+	auto createEncodingPatternConverter = [this](const OptionsList& options)
+	{
+		return EncodingPatternConverter::newInstance(options, getFormatSpecifiers());
+	};
+	specs.insert(PatternMap::value_type(LogString(LOG4CXX_STR("enc")), createEncodingPatternConverter));
+	specs.insert(PatternMap::value_type(LogString(LOG4CXX_STR("encode")), createEncodingPatternConverter));
 
 	RULES_PUT("f", ShortFileLocationPatternConverter);
 

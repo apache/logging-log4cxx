@@ -76,6 +76,9 @@ User-defined subclasses of [spi::Configurator](@ref log4cxx::spi::Configurator) 
 
 Release 2.0.0 includes the following new features:
 
+* A [PatternLayout](@ref log4cxx::PatternLayout) conversion word that replaces the characters which are special in HTML, XML, JSON or line oriented output
+   \[[#852](https://github.com/apache/logging-log4cxx/issues/852)\]
+
 * A negative [PatternLayout](@ref log4cxx::PatternLayout) logger name precision removes leading name components
    \[[#854](https://github.com/apache/logging-log4cxx/issues/854)\]
 

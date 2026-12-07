@@ -97,7 +97,26 @@ size_t PatternParser::extractOptions(const LogString& pattern, LogString::size_t
 {
 	while ((i < pattern.length()) && (pattern[i] == 0x7B /* '{' */))
 	{
-		size_t end = pattern.find(0x7D /* '}' */, i);
+		// Find the matching '}' so an option can contain a nested conversion pattern,
+		// for example, "%d{HH:mm:ss} %m" in "%enc{%d{HH:mm:ss} %m}{CRLF}"
+		size_t end = i + 1;
+
+		for (size_t depth = 1; end < pattern.length(); ++end)
+		{
+			if (pattern[end] == 0x7B /* '{' */)
+			{
+				++depth;
+			}
+			else if (pattern[end] == 0x7D /* '}' */ && --depth == 0)
+			{
+				break;
+			}
+		}
+
+		if (pattern.length() <= end) // Unbalanced braces?
+		{
+			end = pattern.find(0x7D /* '}' */, i);
+		}
 
 		if (end == pattern.npos)
 		{
