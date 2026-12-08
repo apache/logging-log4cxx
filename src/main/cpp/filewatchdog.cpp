@@ -45,7 +45,10 @@ struct FileWatchdog::FileWatchdogPrivate
 		, taskName{ LOG4CXX_STR("WatchDog_") + filename.getName() }
 		, pConfigurator(processor)
 		, pRepository(target)
-	{ }
+	{
+		this->taskName.append(1, (logchar) 0x23 /* '#' */);
+		StringHelper::toString(reinterpret_cast<size_t>(this), this->taskName);
+	}
 
 	File file;
 	long millisecondDelay{ DEFAULT_DELAY };
