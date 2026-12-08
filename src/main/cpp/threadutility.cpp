@@ -91,6 +91,7 @@ struct ThreadUtility::priv_data
 	JobStore                  jobs;
 	std::recursive_mutex      job_mutex;
 	std::thread               thread;
+	std::mutex                thread_mutex;
 	std::condition_variable   interrupt;
 	std::mutex                interrupt_mutex;
 	bool                      wakeup{ false };
@@ -124,8 +125,9 @@ struct ThreadUtility::priv_data
 		LOGLOG_DEBUG(logLabel, "stopThread");
 		setTerminated();
 		wakeThread();
-		if (thread.joinable())
-			thread.join();
+		std::lock_guard<std::mutex> lock(this->thread_mutex);
+		if (this->thread.joinable())
+			this->thread.join();
 	}
 
 #if LOG4CXX_EVENTS_AT_EXIT
@@ -329,31 +331,39 @@ void ThreadUtility::addPeriodicTask(const LogString& name, std::function<void()>
 	if (!m_priv->logLabel)
 		m_priv->logLabel = LogLog::getCategory(LOG4CXX_STR("ThreadUtility"));
 	LOGLOG_DEBUG(m_priv->logLabel, LOG4CXX_STR("addPeriodicTask: ") << name);
-	std::lock_guard<std::recursive_mutex> lock(m_priv->job_mutex);
-	if (m_priv->maxDelay < delay)
-		m_priv->maxDelay = delay;
-	auto currentTime = std::chrono::system_clock::now();
-	m_priv->jobs.push_back( priv_data::NamedPeriodicFunction{name, delay, currentTime + delay, f, 0, false} );
+	{
+		std::lock_guard<std::recursive_mutex> lock(m_priv->job_mutex);
+		if (m_priv->maxDelay < delay)
+			m_priv->maxDelay = delay;
+		auto currentTime = std::chrono::system_clock::now();
+		m_priv->jobs.push_back( priv_data::NamedPeriodicFunction{name, delay, currentTime + delay, f, 0, false} );
+	}
 
 	// Restart thread if it has stopped.
-	if (!m_priv->threadIsActive.load() && m_priv->thread.joinable())
-		m_priv->thread.join();
-
-	if (!m_priv->thread.joinable())
+	bool threadStarted = false;
 	{
-		m_priv->terminated.store(false);
-		m_priv->threadIsActive.store(true);
-		m_priv->thread = createThread
-			( LOG4CXX_STR("Log4cxx.task.dispatcher")
-			, [this]()
-			{
-				LOGLOG_DEBUG(m_priv->logLabel, "doPeriodicTasks: " << "started");
-				m_priv->doPeriodicTasks();
-				LOGLOG_DEBUG(m_priv->logLabel, "doPeriodicTasks: " << "stopped");
-				m_priv->threadIsActive.store(false);
-			});
+		std::lock_guard<std::mutex> lock(m_priv->thread_mutex);
+		if (!m_priv->threadIsActive.load() && m_priv->thread.joinable())
+			m_priv->thread.join();
+
+		if (!m_priv->thread.joinable())
+		{
+			auto priv = m_priv.get();
+			priv->terminated.store(false);
+			priv->threadIsActive.store(true);
+			priv->thread = createThread
+				( LOG4CXX_STR("Log4cxx.task.dispatcher")
+				, [priv]()
+				{
+					LOGLOG_DEBUG(priv->logLabel, "doPeriodicTasks: " << "started");
+					priv->doPeriodicTasks();
+					LOGLOG_DEBUG(priv->logLabel, "doPeriodicTasks: " << "stopped");
+					priv->threadIsActive.store(false);
+				});
+			threadStarted = true;
+		}
 	}
-	else
+	if (!threadStarted)
 		m_priv->wakeThread();
 }
 
