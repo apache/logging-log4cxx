@@ -127,6 +127,17 @@ public: // Methods
 	LogString getAttribute(apr_xml_elem*, const std::string& attrName);
 
 	LogString subst(const LogString& value);
+
+	static bool reaches(const AppenderPtr& from, const AppenderPtr& target)
+	{
+		if (from == target)
+			return true;
+		if (auto aa = LOG4CXX_NS::cast<AppenderAttachable>(from))
+			for (auto& child : aa->getAllAppenders())
+				if (reaches(child, target))
+					return true;
+		return false;
+	}
 };
 
 // Provision for DOMConfigurator properties
@@ -385,10 +396,23 @@ AppenderPtr DOMConfiguratorContext::parseAppender(apr_xml_elem* appenderElement)
 	}
 }
 
-void DOMConfiguratorContext::parseFallbackAppender(apr_xml_elem* element, const LogString& holderName, const AppenderAttachablePtr& holder, const AppenderPtr& primary, const AppenderSkeletonPtr& aSkel)
+void DOMConfiguratorContext::parseFallbackAppender
+	( apr_xml_elem*                element
+	, const LogString&             holderName
+	, const AppenderAttachablePtr& holder
+	, const AppenderPtr&           primary
+	, const AppenderSkeletonPtr&   aSkel
+	)
 {
 	if (auto fallbackAppender = findAppenderByReference(element, FALLBACK_REF_ATTR))
 	{
+		// fallback must not be (or contain) the object that owns the handler
+		if (reaches(fallbackAppender, aSkel) || reaches(fallbackAppender, primary))
+		{
+			LogLog::warn(LOG4CXX_STR("Ignoring fallback-ref to [")
+				+ fallbackAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
+			return;
+		}
 		auto fb = std::make_shared<varia::FallbackErrorHandler>();
 		fb->setAppender(primary);
 		fb->setBackupAppender(fallbackAppender);
@@ -401,6 +425,22 @@ void DOMConfiguratorContext::parseFallbackAppender(apr_xml_elem* element, const 
 {
 	if (auto fallbackAppender = findAppenderByReference(element, FALLBACK_REF_ATTR))
 	{
+		// fallback must not be (or contain) the object that owns the handler
+		if (reaches(fallbackAppender, primary))
+		{
+			LogLog::warn(LOG4CXX_STR("Ignoring fallback-ref to [")
+				+ fallbackAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
+			return;
+		}
+		for (auto& attachedAppender : l->getAllAppenders())
+		{
+			if (reaches(fallbackAppender, attachedAppender))
+			{
+				LogLog::warn(LOG4CXX_STR("Ignoring fallback-ref to [")
+					+ fallbackAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
+				return;
+			}
+		}
 		auto fb = std::make_shared<varia::FallbackErrorHandler>();
 		fb->setAppender(primary);
 		fb->setBackupAppender(fallbackAppender);
@@ -440,19 +480,39 @@ void DOMConfiguratorContext::parseErrorHandler(apr_xml_elem* element, const Appe
 			}
 			else if (tagName == APPENDER_REF_TAG)
 			{
-				if (auto appender = findAppenderByReference(currentElement))
-					eh->setBackupAppender(appender);
+				if (auto fallbackAppender = findAppenderByReference(currentElement))
+				{
+					if (reaches(fallbackAppender, appender))
+					{
+						LogLog::warn(LOG4CXX_STR("Ignoring fallback to [")
+							+ fallbackAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
+					}
+					else
+						eh->setBackupAppender(fallbackAppender);
+				}
 			}
-			else if (tagName == LOGGER_REF)
+			else if (tagName == LOGGER_REF || tagName == ROOT_REF)
 			{
-				LogString loggerName(getAttribute(currentElement, REF_ATTR));
-				LoggerPtr logger = this->repository->getLogger(loggerName, this->loggerFactory);
-				eh->setLogger(logger);
-			}
-			else if (tagName == ROOT_REF)
-			{
-				LoggerPtr root = this->repository->getRootLogger();
-				eh->setLogger(root);
+				LoggerPtr logger;
+				if (tagName == LOGGER_REF)
+				{
+					auto loggerName(getAttribute(currentElement, REF_ATTR));
+					logger = this->repository->getLogger(loggerName, this->loggerFactory);
+				}
+				else
+					logger = this->repository->getRootLogger();
+				for (auto& attachedAppender : logger->getAllAppenders())
+				{
+					if (reaches(appender, attachedAppender))
+					{
+						LogLog::warn(LOG4CXX_STR("Ignoring fallback to [")
+							+ appender->getName() + LOG4CXX_STR("]: it would create a cycle"));
+						logger.reset();
+						break;
+					}
+				}
+				if (logger)
+					eh->setLogger(logger);
 			}
 			else
 			{
