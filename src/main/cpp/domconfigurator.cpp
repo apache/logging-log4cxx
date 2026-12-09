@@ -458,15 +458,6 @@ void DOMConfiguratorContext::parseFallbackAppender(apr_xml_elem* element, const 
 				+ fallbackAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
 			return;
 		}
-		for (auto& attachedAppender : l->getAllAppenders())
-		{
-			if (reaches(fallbackAppender, attachedAppender))
-			{
-				LogLog::warn(LOG4CXX_STR("Ignoring fallback-ref to [")
-					+ fallbackAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
-				return;
-			}
-		}
 		auto fb = std::make_shared<varia::FallbackErrorHandler>();
 		fb->setAppender(primary);
 		fb->setBackupAppender(fallbackAppender);
