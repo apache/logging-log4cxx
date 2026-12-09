@@ -22,7 +22,10 @@
     <priority value="DEBUG" />
 	<appender-ref ref="ASYNC"/>
   </root>
-  <logger name="cyclic">
+  <logger name="cyclic1">
     <appender-ref ref="Primary" fallback-ref="ASYNC"/>
+  </logger>
+  <logger name="cyclic2">
+    <appender-ref ref="Backup" fallback-ref="ASYNC"/>
   </logger>
 </log4j:configuration>

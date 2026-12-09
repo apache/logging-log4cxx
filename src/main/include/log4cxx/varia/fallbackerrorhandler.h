@@ -105,6 +105,11 @@ class LOG4CXX_EXPORT FallbackErrorHandler
 		void setBackupAppender(const AppenderPtr& backup) override;
 
 		/**
+		The appenders this handler uses to fallback upon in case of failure.
+		*/
+		AppenderList getAllBackupAppenders() const override;
+
+		/**
 		Has an error been reported?
 		*/
 		bool errorReported() const override;

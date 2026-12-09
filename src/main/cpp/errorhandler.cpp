@@ -54,3 +54,8 @@ void spi::ErrorHandler::setAppender(const AppenderPtr&)
 void spi::ErrorHandler::setBackupAppender(const AppenderPtr&)
 {
 }
+
+AppenderList spi::ErrorHandler::getAllBackupAppenders() const
+{
+	return {};
+}

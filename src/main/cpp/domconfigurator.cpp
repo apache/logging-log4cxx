@@ -136,6 +136,13 @@ public: // Methods
 			for (auto& child : aa->getAllAppenders())
 				if (reaches(child, target))
 					return true;
+		if (auto aSkel = LOG4CXX_NS::cast<AppenderSkeleton>(from))
+		{
+			if (auto eh = aSkel->getErrorHandler())
+				for (auto& child : eh->getAllBackupAppenders())
+					if (reaches(child, target))
+						return true;
+		}
 		return false;
 	}
 };

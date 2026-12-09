@@ -130,6 +130,12 @@ class LOG4CXX_EXPORT ErrorHandler
 		virtual void setBackupAppender(const AppenderPtr& appender);
 
 		/**
+		Override this to report the appenders this handler uses to fallback upon in case of failure.
+		This implementation returns an empty list.
+		*/
+		virtual AppenderList getAllBackupAppenders() const;
+
+		/**
 		Override this to report whether an error been raised to this reporter.
 
 		This implementation returns false always.
