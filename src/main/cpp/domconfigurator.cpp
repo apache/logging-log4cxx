@@ -44,6 +44,7 @@
 #include <log4cxx/helpers/messagebuffer.h>
 #include <log4cxx/helpers/threadutility.h>
 #include <log4cxx/helpers/singletonholder.h>
+#include <set>
 
 #define LOG4CXX 1
 #include <log4cxx/helpers/aprinitializer.h>
@@ -130,17 +131,27 @@ public: // Methods
 
 	static bool reaches(const AppenderPtr& from, const AppenderPtr& target)
 	{
+		std::set<const Appender*> visited;
+		return reaches(from, target, visited);
+	}
+
+	static bool reaches(const AppenderPtr& from, const AppenderPtr& target, std::set<const Appender*>& visited)
+	{
+		if (!from)
+			return false;
 		if (from == target)
 			return true;
+		if (!visited.insert(from.get()).second)
+			return false;
 		if (auto aa = LOG4CXX_NS::cast<AppenderAttachable>(from))
 			for (auto& child : aa->getAllAppenders())
-				if (reaches(child, target))
+				if (reaches(child, target, visited))
 					return true;
 		if (auto aSkel = LOG4CXX_NS::cast<AppenderSkeleton>(from))
 		{
 			if (auto eh = aSkel->getErrorHandler())
 				for (auto& child : eh->getAllBackupAppenders())
-					if (reaches(child, target))
+					if (reaches(child, target, visited))
 						return true;
 		}
 		return false;
@@ -361,15 +372,23 @@ AppenderPtr DOMConfiguratorContext::parseAppender(apr_xml_elem* appenderElement)
 					AppenderAttachablePtr aa = LOG4CXX_NS::cast<AppenderAttachable>(appender);
 					if (auto delegateAppender = findAppenderByReference(currentElement))
 					{
-						if (LogLog::isDebugEnabled())
+						if (reaches(delegateAppender, appender))
 						{
-							LogLog::debug(LOG4CXX_STR("Attaching ") + Appender::getStaticClass().getName()
-								+ LOG4CXX_STR(" named [") + delegateAppender->getName() + LOG4CXX_STR("] to ") + Appender::getStaticClass().getName()
-								+ LOG4CXX_STR(" named [") + appender->getName() + LOG4CXX_STR("]"));
+							LogLog::warn(LOG4CXX_STR("Ignoring appender-ref to [")
+								+ delegateAppender->getName() + LOG4CXX_STR("]: it would create a cycle"));
 						}
-						aa->addAppender(delegateAppender);
-						if (auto appSkeleton = LOG4CXX_NS::cast<AppenderSkeleton>(appender))
-							parseFallbackAppender(currentElement, appender->getName(), aa, delegateAppender, appSkeleton);
+						else
+						{
+							if (LogLog::isDebugEnabled())
+							{
+								LogLog::debug(LOG4CXX_STR("Attaching ") + Appender::getStaticClass().getName()
+									+ LOG4CXX_STR(" named [") + delegateAppender->getName() + LOG4CXX_STR("] to ") + Appender::getStaticClass().getName()
+									+ LOG4CXX_STR(" named [") + appender->getName() + LOG4CXX_STR("]"));
+							}
+							aa->addAppender(delegateAppender);
+							if (auto appSkeleton = LOG4CXX_NS::cast<AppenderSkeleton>(appender))
+								parseFallbackAppender(currentElement, appender->getName(), aa, delegateAppender, appSkeleton);
+						}
 					}
 				}
 				else
@@ -498,28 +517,16 @@ void DOMConfiguratorContext::parseErrorHandler(apr_xml_elem* element, const Appe
 						eh->setBackupAppender(fallbackAppender);
 				}
 			}
-			else if (tagName == LOGGER_REF || tagName == ROOT_REF)
+			else if (tagName == LOGGER_REF)
 			{
-				LoggerPtr logger;
-				if (tagName == LOGGER_REF)
-				{
-					auto loggerName(getAttribute(currentElement, REF_ATTR));
-					logger = this->repository->getLogger(loggerName, this->loggerFactory);
-				}
-				else
-					logger = this->repository->getRootLogger();
-				for (auto& attachedAppender : logger->getAllAppenders())
-				{
-					if (reaches(appender, attachedAppender))
-					{
-						LogLog::warn(LOG4CXX_STR("Ignoring fallback to [")
-							+ appender->getName() + LOG4CXX_STR("]: it would create a cycle"));
-						logger.reset();
-						break;
-					}
-				}
-				if (logger)
-					eh->setLogger(logger);
+				LogString loggerName(getAttribute(currentElement, REF_ATTR));
+				LoggerPtr logger = this->repository->getLogger(loggerName, this->loggerFactory);
+				eh->setLogger(logger);
+			}
+			else if (tagName == ROOT_REF)
+			{
+				LoggerPtr root = this->repository->getRootLogger();
+				eh->setLogger(root);
 			}
 			else
 			{
