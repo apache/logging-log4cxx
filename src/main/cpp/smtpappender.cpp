@@ -100,14 +100,17 @@ class SMTPSession
 		/**
 		*   Create new instance.
 		*/
-		SMTPSession(const LogString& smtpHost,
-			int smtpPort,
-			const LogString& smtpUsername,
-			const LogString& smtpPassword,
-			bool allowPlainTextAuth
+		SMTPSession
+			( const LogString& smtpHost
+			, int              smtpPort
+			, const LogString& smtpUsername
+			, const LogString& smtpPassword
+			, bool             allowPlainTextAuth
+			, bool             opportunisticTLS_
 			)
 			: user{toAscii(smtpUsername, p)}
 			, pwd{toAscii(smtpPassword, p)}
+			, opportunisticTLS{ opportunisticTLS_ }
 		{
 			auth_client_init();
 			session = smtp_create_session();
@@ -207,6 +210,7 @@ class SMTPSession
 		auth_context_t authctx{0};
 		char* user;
 		char* pwd;
+		bool opportunisticTLS;
 		int sessionState{0};
 		bool isActive{false};
 		bool tlsStarted{false};
@@ -281,33 +285,68 @@ class SMTPSession
 			case SMTP_EV_WEAK_CIPHER:
 			{
 				auto bitsRequired = va_arg(alist, long);
-				pThis->certificateProblem = "weak cipher";
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
+				if (pThis->opportunisticTLS)
+				{
+					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
+					msg += LOG4CXX_STR("weak ciper");
+					LogLog::warn(msg);
+				}
+				else
+					pThis->certificateProblem = "weak cipher";
 				break;
 			}
 			case SMTP_EV_STARTTLS_OK:
 				pThis->tlsStarted = true;
 				break;
 			case SMTP_EV_INVALID_PEER_CERTIFICATE:
-				pThis->certificateProblem = get_X509_error(va_arg(alist, long));
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
+				if (pThis->opportunisticTLS)
+				{
+					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
+					Transcoder::encode(get_X509_error(va_arg(alist, long)), msg);
+					LogLog::warn(msg);
+				}
+				else
+					pThis->certificateProblem = get_X509_error(va_arg(alist, long));
 				break;
 			case SMTP_EV_NO_PEER_CERTIFICATE:
-				pThis->certificateProblem = "no peer certificate";
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
+				if (pThis->opportunisticTLS)
+				{
+					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
+					msg += LOG4CXX_STR("no peer certificate");
+					LogLog::warn(msg);
+				}
+				else
+					pThis->certificateProblem = "no peer certificate";
 				break;
 			case SMTP_EV_WRONG_PEER_CERTIFICATE:
-				pThis->certificateProblem = "wrong peer certificate";
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
+				if (pThis->opportunisticTLS)
+				{
+					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
+					msg += LOG4CXX_STR("wrong peer certificate");
+					LogLog::warn(msg);
+				}
+				else
+					pThis->certificateProblem = "wrong peer certificate";
 				break;
 			case SMTP_EV_NO_CLIENT_CERTIFICATE:
-				pThis->certificateProblem = "no client certificate";
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
+				if (pThis->opportunisticTLS)
+				{
+					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
+					msg += LOG4CXX_STR("no client certificate");
+					LogLog::warn(msg);
+				}
+				else
+					pThis->certificateProblem = "no client certificate";
 				break;
 			}
 			va_end(alist);
@@ -962,7 +1001,7 @@ void SMTPAppender::SMTPPriv::sendBuffer()
 
 		this->layout->appendFooter(sbuf);
 
-		SMTPSession session(this->smtpHost, this->smtpPort, this->smtpUsername, this->smtpPassword, this->allowPlainTextAuth);
+		SMTPSession session(this->smtpHost, this->smtpPort, this->smtpUsername, this->smtpPassword, this->allowPlainTextAuth, this->opportunisticTLS);
 
 		SMTPSession::Message message(session, this->from, this->to, this->cc,
 			this->bcc, this->subject, sbuf);
@@ -1029,3 +1068,4 @@ int SMTPAppender::getBufferSize() const
 {
 	return _priv->bufferSize;
 }
+
