@@ -624,7 +624,6 @@ struct SMTPAppender::SMTPPriv : public AppenderSkeletonPrivate
 		AppenderSkeletonPrivate(),
 		smtpPort(25),
 		bufferSize(512),
-		locationInfo(false),
 		cb(bufferSize),
 		evaluator(new DefaultEvaluator()) {}
 
@@ -632,7 +631,6 @@ struct SMTPAppender::SMTPPriv : public AppenderSkeletonPrivate
 		AppenderSkeletonPrivate(),
 		smtpPort(25),
 		bufferSize(512),
-		locationInfo(false),
 		cb(bufferSize),
 		evaluator(evaluator) {}
 
@@ -646,7 +644,6 @@ struct SMTPAppender::SMTPPriv : public AppenderSkeletonPrivate
 	LogString smtpPassword;
 	int smtpPort;
 	int bufferSize; // 512
-	bool locationInfo;
 	helpers::CyclicBuffer cb;
 	spi::TriggeringEventEvaluatorPtr evaluator;
 	bool allowPlainTextAuth{false}; //!< AUTH credentials sent without STARTTLS?
@@ -724,16 +721,6 @@ int SMTPAppender::getSMTPPort() const
 void SMTPAppender::setSMTPPort(int newVal)
 {
 	_priv->smtpPort = newVal;
-}
-
-bool SMTPAppender::getLocationInfo() const
-{
-	return _priv->locationInfo;
-}
-
-void SMTPAppender::setLocationInfo(bool newVal)
-{
-	_priv->locationInfo = newVal;
 }
 
 LogString SMTPAppender::getSMTPUsername() const

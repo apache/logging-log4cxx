@@ -292,17 +292,6 @@ class LOG4CXX_EXPORT SMTPAppender : public AppenderSkeleton
 		for the SMTPAppender.
 		*/
 		void setEvaluatorClass(const LogString& value);
-
-		/**
-		The <b>LocationInfo</b> option is provided for compatibility with log4j
-		and has no effect in log4cxx.
-		*/
-		void setLocationInfo(bool locationInfo);
-
-		/**
-		Returns value of the <b>LocationInfo</b> option.
-		*/
-		bool getLocationInfo() const;
 }; // class SMTPAppender
 
 LOG4CXX_PTR_DEF(SMTPAppender);
