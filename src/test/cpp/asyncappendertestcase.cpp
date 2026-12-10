@@ -195,6 +195,7 @@ class AsyncAppenderTestCase : public AppenderSkeletonTestCase
 #endif
 #if ENABLE_FAILING_APPENDER_SIMULATION_TESTING
 		LOGUNIT_TEST(testAsyncAppenderFallback);
+		LOGUNIT_TEST(testCyclicAppenderFallback);
 #endif
 		LOGUNIT_TEST(testAsyncLoggerProperties);
 #if LOG4CXX_ASYNC_BUFFER_SUPPORTS_FMT
@@ -750,10 +751,10 @@ class AsyncAppenderTestCase : public AppenderSkeletonTestCase
 #endif
 
 #if ENABLE_FAILING_APPENDER_SIMULATION_TESTING
-		void testAsyncAppenderFallback()
+		void testAppenderFallback(const char* configFile)
 		{
 			// Configure Log4cxx
-			auto status = xml::DOMConfigurator::configure("input/xml/asyncWithFallback.xml");
+			auto status = xml::DOMConfigurator::configure(configFile);
 			LOGUNIT_ASSERT_EQUAL(status, spi::ConfigurationStatus::Configured);
 
 			// Check configuration is as expected
@@ -816,6 +817,14 @@ class AsyncAppenderTestCase : public AppenderSkeletonTestCase
 			}
 			for (auto& count : messageCount)
 				LOGUNIT_ASSERT_EQUAL(1, count);
+		}
+		void testAsyncAppenderFallback()
+		{
+			testAppenderFallback("input/xml/asyncWithFallback.xml");
+		}
+		void testCyclicAppenderFallback()
+		{
+			testAppenderFallback("input/xml/asyncCyclicReference.xml");
 		}
 #endif
 

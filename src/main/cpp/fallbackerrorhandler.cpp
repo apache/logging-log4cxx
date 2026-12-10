@@ -164,3 +164,8 @@ bool FallbackErrorHandler::errorReported() const
 {
 	return m_priv->errorReported;
 }
+
+AppenderList FallbackErrorHandler::getAllBackupAppenders() const
+{
+	return { m_priv->backup.begin(), m_priv->backup.end() };
+}
