@@ -168,6 +168,8 @@ void SocketAppenderSkeleton::SocketAppenderSkeletonPriv::fireConnector()
 		this->taskName = this->name + LOG4CXX_STR(":")
 			+ this->address->toString() + LOG4CXX_STR(":");
 		StringHelper::toString(this->port, this->taskName);
+		this->taskName.append(1, (logchar) 0x23 /* '#' */);
+		StringHelper::toString(reinterpret_cast<size_t>(this), this->taskName);
 	}
 	if (!this->retryTask)
 	{
