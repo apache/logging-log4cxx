@@ -83,7 +83,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 	// Event with MDC, NDC, properties, location info and a fuzzed level.
 	std::string keyStr = fdp.ConsumeRandomLengthString(64);
 	std::string valStr = fdp.ConsumeRandomLengthString(256);
-	std::string msgStr = fdp.ConsumeRemainingBytesAsString();
+	std::string msgStr = fdp.ConsumeRandomLengthString(MaximumMessageByteCount);
 
 	LogString key, value, message;
 	Transcoder::decode(keyStr, key);
