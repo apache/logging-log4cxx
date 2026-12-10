@@ -283,7 +283,7 @@ class SMTPSession
 				auto bitsRequired = va_arg(alist, long);
 				pThis->certificateProblem = "weak cipher";
 				if (auto ok = va_arg(alist, int*))
-					*ok = 1; // Accept the problem
+					*ok = pThis->opportunisticTLS ? 1 : 0;
 				break;
 			}
 			case SMTP_EV_STARTTLS_OK:
@@ -292,22 +292,22 @@ class SMTPSession
 			case SMTP_EV_INVALID_PEER_CERTIFICATE:
 				pThis->certificateProblem = get_X509_error(va_arg(alist, long));
 				if (auto ok = va_arg(alist, int*))
-					*ok = 1; // Accept the problem
+					*ok = pThis->opportunisticTLS ? 1 : 0;
 				break;
 			case SMTP_EV_NO_PEER_CERTIFICATE:
 				pThis->certificateProblem = "no peer certificate";
 				if (auto ok = va_arg(alist, int*))
-					*ok = 1;
+					*ok = pThis->opportunisticTLS ? 1 : 0;
 				break;
 			case SMTP_EV_WRONG_PEER_CERTIFICATE:
 				pThis->certificateProblem = "wrong peer certificate";
 				if (auto ok = va_arg(alist, int*))
-					*ok = 1; // Accept the problem
+					*ok = pThis->opportunisticTLS ? 1 : 0;
 				break;
 			case SMTP_EV_NO_CLIENT_CERTIFICATE:
 				pThis->certificateProblem = "no client certificate";
 				if (auto ok = va_arg(alist, int*))
-					*ok = 1; // Accept the problem
+					*ok = pThis->opportunisticTLS ? 1 : 0;
 				break;
 			}
 			va_end(alist);
@@ -610,8 +610,8 @@ struct SMTPAppender::SMTPPriv : public AppenderSkeletonPrivate
 	bool locationInfo;
 	helpers::CyclicBuffer cb;
 	spi::TriggeringEventEvaluatorPtr evaluator;
-	// Whether AUTH credentials may be sent without STARTTLS (see setOption)
-	bool allowPlainTextAuth{false};
+	bool allowPlainTextAuth{false}; //!< AUTH credentials sent without STARTTLS?
+	bool opportunisticTLS{false}; //!< Prioritize message delivery over authentication?
 
 	void sendBuffer();
 };
@@ -773,6 +773,13 @@ void SMTPAppender::setOption(const LogString& option,
 		// Explicit opt-out from the STARTTLS-before-AUTH requirement;
 		// only for servers that cannot offer TLS on a trusted network.
 		_priv->allowPlainTextAuth = OptionConverter::toBoolean(value, false);
+	}
+	else if (StringHelper::equalsIgnoreCase(option, LOG4CXX_STR("OPPORTUNISTICTLS"), LOG4CXX_STR("opportunistictls")))
+	{
+		// RFC 3207 explicitly permits a client to continue sending mail
+		// over the encrypted channel even if the TLS negotiation ended
+		// with no authentication (e.g., an invalid, expired, or self-signed certificate)
+		_priv->opportunisticTLS = OptionConverter::toBoolean(value, false);
 	}
 	else
 	{

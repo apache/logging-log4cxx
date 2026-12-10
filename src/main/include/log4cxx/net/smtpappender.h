@@ -121,6 +121,7 @@ class LOG4CXX_EXPORT SMTPAppender : public AppenderSkeleton
 		buffersize | 1..10000000 | 512 |
 		evaluatorClass | (\ref AppenderSkeleton "2") | - |
 		allowPlainTextAuthentication | True,False | False |
+		opportunisticTLS | True,False | False |
 
 		\anchor asciiCheck (1) Only ASCII charaters
 
