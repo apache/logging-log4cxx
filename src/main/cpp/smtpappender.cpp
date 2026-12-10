@@ -165,9 +165,12 @@ class SMTPSession
 				static const size_t smtp_msgSize = 128;
 				char smtp_msg[smtp_msgSize];
 				smtp_strerror(smtp_errno(), smtp_msg, smtp_msgSize);
-				char msg[2 * smtp_msgSize];
-				snprintf(msg, sizeof (msg), "%s (sessionState %d isActive? %d tlsStarted? %d)"
-					, smtp_msg, sessionState, isActive, tlsStarted);
+				char cert_msg[smtp_msgSize] = {0};
+				if (!certificateProblem.empty())
+					snprintf(cert_msg, smtp_msgSize, " (X509 error: %s)", certificateProblem.c_str());
+				char msg[3 * smtp_msgSize];
+				snprintf(msg, sizeof (msg), "%s%s (sessionState %d isActive? %d tlsStarted? %d)"
+					, smtp_msg, cert_msg, sessionState, isActive, tlsStarted);
 				throw Exception(msg);
 			}
 			else if (incorrectAuthentication)
