@@ -140,7 +140,7 @@ bool LogLog::isDebugEnabled()
 
 bool LogLog::isDebugEnabledFor(const LabelPtr& category)
 {
-	return isDebugEnabled() && category && category->isDebugEnabled();
+	return isDebugEnabled() || (category && category->isDebugEnabled());
 }
 
 bool LogLog::isTraceEnabledFor(const LabelPtr& category)
@@ -232,6 +232,11 @@ void LogLog::trace(const LabelPtr& category, const std::string& msg)
 
 void LogLog::trace(const LabelPtr& category, const LogString& msg)
 {
+	if (!category)
+	{
+		debug(msg);
+		return;
+	}
 	auto p = LogLogPrivate::getInstance();
 	if (p && !p->quietMode) // Not deleted by onexit processing?
 	{
