@@ -41,6 +41,13 @@ if(LOG4CXX_CFSTRING)
   endif()
 endif()
 
+if(LOG4CXX_TEST_ONLY_BUILD AND NOT ESMTP_FOUND)
+  add_subdirectory(mocklibesmtp)
+  target_include_directories(log4cxx
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/mocklibesmtp"
+  )
+endif()
+
 option(LOG4CXX_ABI_CHECK "Check for ABI changes" OFF)
 if(LOG4CXX_ABI_CHECK)
   if(NOT "log4cxx" STREQUAL "${LOG4CXX_NS}")
