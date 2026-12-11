@@ -304,17 +304,20 @@ class SMTPSession
 				pThis->tlsStarted = true;
 				break;
 			case SMTP_EV_INVALID_PEER_CERTIFICATE:
+			{
+				auto errorCode = va_arg(alist, long);
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
 				if (pThis->opportunisticTLS)
 				{
 					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
-					Transcoder::encode(get_X509_error(va_arg(alist, long)), msg);
+					Transcoder::encode(get_X509_error(errorCode), msg);
 					LogLog::warn(msg);
 				}
 				else
-					pThis->certificateProblem = get_X509_error(va_arg(alist, long));
+					pThis->certificateProblem = get_X509_error(errorCode);
 				break;
+			}
 			case SMTP_EV_NO_PEER_CERTIFICATE:
 				if (auto ok = va_arg(alist, int*))
 					*ok = pThis->opportunisticTLS ? 1 : 0;
