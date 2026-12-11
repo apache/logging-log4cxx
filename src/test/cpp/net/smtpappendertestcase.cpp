@@ -136,6 +136,9 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 
 		void testInvalid()
 		{
+#if defined(LOG4CXX_USE_MOCK_LIBESMTP)
+			mock_smtp_set_behaviour(MOCK_SMTP_CONNECT_FAIL);
+#endif
 			auto appender = std::make_shared<SMTPAppender>();
 			appender->setSMTPHost(LOG4CXX_STR("smtp.invalid"));
 			appender->setTo(LOG4CXX_STR("you@example.invalid"));

@@ -14,5 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-add_library(mocklibesmtp mocklibesmtp.cpp)
+add_library(mocklibesmtp SHARED mocklibesmtp.cpp)
+target_compile_definitions(mocklibesmtp PRIVATE "MOCK_LIBESMTP_EXPORTS")
 target_link_libraries(log4cxx PRIVATE mocklibesmtp)
+

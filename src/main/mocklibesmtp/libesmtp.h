@@ -4,6 +4,16 @@
 #include <stddef.h>
 #include <stdarg.h>
 
+#if defined(_WIN32)
+#  if defined(MOCK_LIBESMTP_EXPORTS)
+#    define MOCK_ESMTP_API __declspec(dllexport)
+#  else
+#    define MOCK_ESMTP_API __declspec(dllimport)
+#  endif
+#else
+#  define MOCK_ESMTP_API
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -44,20 +54,20 @@ typedef void (*smtp_monitorcb_t)(const char* buf, int buflen, int writing, void*
 typedef const char* (*smtp_messagecb_t)(void** ctx, int* len, void* arg);
 
 /* ---- Library API used by SMTPAppender ---- */
-smtp_session_t smtp_create_session(void);
-int  smtp_destroy_session(smtp_session_t session);
-int  smtp_set_server(smtp_session_t session, const char* hostport);
-int  smtp_set_monitorcb(smtp_session_t session, smtp_monitorcb_t cb, void* arg, int headers);
-int  smtp_set_eventcb(smtp_session_t session, smtp_eventcb_t cb, void* arg);
-int  smtp_starttls_enable(smtp_session_t session, enum starttls_option how);
-smtp_message_t smtp_add_message(smtp_session_t session);
-int  smtp_set_reverse_path(smtp_message_t message, const char* mailbox);
-smtp_recipient_t smtp_add_recipient(smtp_message_t message, const char* mailbox);
-int  smtp_set_header(smtp_message_t message, const char* header, ...);
-int  smtp_set_messagecb(smtp_message_t message, smtp_messagecb_t cb, void* arg);
-int  smtp_start_session(smtp_session_t session);
-int  smtp_errno(void);
-char* smtp_strerror(int error, char buf[], size_t buflen);
+MOCK_ESMTP_API smtp_session_t smtp_create_session(void);
+MOCK_ESMTP_API int  smtp_destroy_session(smtp_session_t session);
+MOCK_ESMTP_API int  smtp_set_server(smtp_session_t session, const char* hostport);
+MOCK_ESMTP_API int  smtp_set_monitorcb(smtp_session_t session, smtp_monitorcb_t cb, void* arg, int headers);
+MOCK_ESMTP_API int  smtp_set_eventcb(smtp_session_t session, smtp_eventcb_t cb, void* arg);
+MOCK_ESMTP_API int  smtp_starttls_enable(smtp_session_t session, enum starttls_option how);
+MOCK_ESMTP_API smtp_message_t smtp_add_message(smtp_session_t session);
+MOCK_ESMTP_API int  smtp_set_reverse_path(smtp_message_t message, const char* mailbox);
+MOCK_ESMTP_API smtp_recipient_t smtp_add_recipient(smtp_message_t message, const char* mailbox);
+MOCK_ESMTP_API int  smtp_set_header(smtp_message_t message, const char* header, ...);
+MOCK_ESMTP_API int  smtp_set_messagecb(smtp_message_t message, smtp_messagecb_t cb, void* arg);
+MOCK_ESMTP_API int  smtp_start_session(smtp_session_t session);
+MOCK_ESMTP_API int  smtp_errno(void);
+MOCK_ESMTP_API char* smtp_strerror(int error, char buf[], size_t buflen);
 
 #define SMTP_ERR_INVAL 5
 #define SMTP_ERR_HOSTNAME_TOO_LONG 1
@@ -106,15 +116,15 @@ typedef enum
 	MOCK_SMTP_WEAK_CIPHER
 } mock_smtp_behaviour;
 
-void mock_smtp_reset(void);
-void mock_smtp_set_behaviour(mock_smtp_behaviour b);
-void mock_smtp_set_mode(mock_smtp_behaviour b);
-void mock_smtp_set_starttls_available(int available); /* default 1 */
-void mock_smtp_get_counters(mock_smtp_counters* out);
+MOCK_ESMTP_API void mock_smtp_reset(void);
+MOCK_ESMTP_API void mock_smtp_set_behaviour(mock_smtp_behaviour b);
+MOCK_ESMTP_API void mock_smtp_set_mode(mock_smtp_behaviour b);
+MOCK_ESMTP_API void mock_smtp_set_starttls_available(int available); /* default 1 */
+MOCK_ESMTP_API void mock_smtp_get_counters(mock_smtp_counters* out);
 /* Snapshot of the most recent session that called smtp_start_session. Returns 0 if none. */
-int  mock_smtp_get_capture(mock_smtp_capture* out);
+MOCK_ESMTP_API int  mock_smtp_get_capture(mock_smtp_capture* out);
 /* Returns the value of the first header with the given name, or NULL */
-const char* mock_smtp_find_header(const mock_smtp_capture* c, const char* name);
+MOCK_ESMTP_API const char* mock_smtp_find_header(const mock_smtp_capture* c, const char* name);
 
 #ifdef __cplusplus
 }
