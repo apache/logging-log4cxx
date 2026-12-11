@@ -311,7 +311,7 @@ class SMTPSession
 				if (pThis->opportunisticTLS)
 				{
 					LogString msg(LOG4CXX_STR("SMTPAppender opportunistic TLS mode: ignoring "));
-					Transcoder::encode(get_X509_error(errorCode), msg);
+					Transcoder::decode(get_X509_error(errorCode), msg);
 					LogLog::warn(msg);
 				}
 				else
