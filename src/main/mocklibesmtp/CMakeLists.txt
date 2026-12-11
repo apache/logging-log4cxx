@@ -14,5 +14,5 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-add_library(mocklibesmtp STATIC mocklibesmtp.cpp)
+add_library(mocklibesmtp mocklibesmtp.cpp)
 target_link_libraries(log4cxx PRIVATE mocklibesmtp)

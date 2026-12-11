@@ -231,10 +231,9 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			auto credentialsFileName = helpers::System::getProperty(credentialsFileNameVar);
 			if (credentialsFileName.empty())
 			{
-				helpers::LogLog::warn(
-					LOG4CXX_STR("Set the " + credentialsFileNameVar + " environment variable"
-					" and re-run testWithSMTPServer to initialise it with the required values")
-					);
+				LogString msg(LOG4CXX_STR("Set the ") + credentialsFileNameVar + LOG4CXX_STR(" environment variable"));
+				msg += LOG4CXX_STR(" and re-run testWithSMTPServer to initialise it with the required values");
+				helpers::LogLog::warn(msg);
 				return;
 			}
 			File credentialsFile(credentialsFileName);
