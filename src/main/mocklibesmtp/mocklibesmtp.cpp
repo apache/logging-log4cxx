@@ -247,7 +247,6 @@ int smtp_start_session(smtp_session_t s)
 	g_errno = 0;
 
 	g_capture = CaptureStore();
-	g_capture.valid = true;
 	g_capture.server = s->server;
 	g_capture.starttls = s->starttls;
 	g_capture.authSet = (s->auth != nullptr);
@@ -315,25 +314,6 @@ int smtp_start_session(smtp_session_t s)
 		}
 		monitorRecv(s, "235 Authentication successful\r\n");
 	}
-	if (s->auth && s->auth->interact)
-	{
-		struct auth_client_request req[2];
-		memset(req, 0, sizeof req);
-		req[0].name = "user"; req[0].flags = AUTH_USER;
-		req[1].name = "pass"; req[1].flags = AUTH_PASS | AUTH_CLEARTEXT;
-		char* result[2] = {nullptr, nullptr};
-		s->auth->interact(req, result, 2, s->auth->interactArg);
-		g_capture.user = result[0] ? result[0] : "";
-		g_capture.pass = result[1] ? result[1] : "";
-		monitorSend(s, "AUTH PLAIN\r\n");
-		if (g_behaviour == MOCK_SMTP_AUTH_FAIL)
-		{
-			monitorRecv(s, "535 5.7.8 Authentication credentials invalid\r\n");
-			event(s, SMTP_EV_DISCONNECT);
-			return 1; /* session ran; failure is conveyed via the reply */
-		}
-		monitorRecv(s, "235 Authentication successful\r\n");
-	}
 
 	for (auto m : s->messages)
 	{
@@ -372,6 +352,7 @@ int smtp_start_session(smtp_session_t s)
 		++g_capture.messageCount;
 		++g_counters.messages_sent;
 	}
+	g_capture.valid = true;
 
 	monitorSend(s, "QUIT\r\n");
 	monitorRecv(s, "221 Bye\r\n");

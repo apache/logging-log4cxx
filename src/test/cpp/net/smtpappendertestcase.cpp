@@ -95,8 +95,12 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 		LOGUNIT_TEST(testMockRecipientsAndHeaders);
 		LOGUNIT_TEST(testMockBodyCRLFNormalisation);
 		LOGUNIT_TEST(testMockNonAsciiReplaced);
-		LOGUNIT_TEST(testMockCredentialsRequireStartTLS);
-		LOGUNIT_TEST(testMockBadCertificateReported);
+		LOGUNIT_TEST(testMockCredentialsRequireStartTLSCase1);
+		LOGUNIT_TEST(testMockCredentialsRequireStartTLSCase2);
+		LOGUNIT_TEST(testMockCredentialsRequireStartTLSCase3);
+		LOGUNIT_TEST(testMockBadCertificateReportedCase1);
+		LOGUNIT_TEST(testMockBadCertificateReportedCase2);
+		LOGUNIT_TEST(testMockBadCertificateReportedCase3);
 #endif
 		LOGUNIT_TEST_SUITE_END();
 
@@ -456,137 +460,117 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			LOGUNIT_ASSERT(body.find("na?ve ?5 end") != std::string::npos);
 		}
 
-		void testMockCredentialsRequireStartTLS()
+		// 1. Credentials set, server offers STARTTLS: TLS is negotiated,
+		//    authentication is attempted, and the message is delivered.
+		void testMockCredentialsRequireStartTLSCase1()
 		{
 			auto root = Logger::getRootLogger();
+			auto appender = makeAppender();
+			appender->setSMTPUsername(LOG4CXX_STR("user"));
+			appender->setSMTPPassword(LOG4CXX_STR("secret"));
+			appender->activateOptions();
 
-			// 1. Credentials set, server offers STARTTLS: TLS is negotiated,
-			//    authentication is attempted, and the message is delivered.
-			{
-				mock_smtp_reset();
-				mock_smtp_set_starttls_available(1);
-				auto appender = makeAppender();
-				appender->setSMTPUsername(LOG4CXX_STR("user"));
-				appender->setSMTPPassword(LOG4CXX_STR("secret"));
-				appender->activateOptions();
+			LOG4CXX_ERROR(root, "with credentials and STARTTLS");
 
-				LOG4CXX_ERROR(root, "with credentials and STARTTLS");
-
-				LOGUNIT_ASSERT(!errorReported(appender));
-				mock_smtp_counters n;
-				mock_smtp_get_counters(&n);
-				LOGUNIT_ASSERT(n.starttls_calls >= 1);
-				LOGUNIT_ASSERT(n.auth_attempts >= 1);
-				LOGUNIT_ASSERT_EQUAL(1, n.messages_sent);
-				mock_smtp_capture c;
-				LOGUNIT_ASSERT(mock_smtp_get_capture(&c));
-			}
-
-			// 2. Credentials set, server does NOT offer STARTTLS: the session
-			//    must fail rather than send credentials in clear text.
-			{
-				mock_smtp_reset();
-				mock_smtp_set_starttls_available(0);
-				auto appender = makeAppender();
-				appender->setSMTPUsername(LOG4CXX_STR("user"));
-				appender->setSMTPPassword(LOG4CXX_STR("secret"));
-				appender->activateOptions();
-
-				LOG4CXX_ERROR(root, "with credentials, no STARTTLS");
-
-				LOGUNIT_ASSERT(errorReported(appender));
-				mock_smtp_counters n;
-				mock_smtp_get_counters(&n);
-				LOGUNIT_ASSERT_EQUAL(0, n.messages_sent);
-				mock_smtp_capture c;
-				LOGUNIT_ASSERT(!mock_smtp_get_capture(&c));
-			}
-
-			// 3. No credentials, server does NOT offer STARTTLS: delivery works
-			//    in clear text, because TLS is only required when authenticating.
-			{
-				mock_smtp_reset();
-				mock_smtp_set_starttls_available(0);
-				auto appender = makeAppender();
-				// makeAppender() sets no username/password
-				LOG4CXX_ERROR(root, "no credentials, no STARTTLS");
-
-				LOGUNIT_ASSERT(!errorReported(appender));
-				mock_smtp_counters n;
-				mock_smtp_get_counters(&n);
-				LOGUNIT_ASSERT_EQUAL(0, n.auth_attempts);
-				LOGUNIT_ASSERT_EQUAL(1, n.messages_sent);
-			}
-
-			// Leave the mock in its default state for later tests
-			mock_smtp_reset();
-			mock_smtp_set_starttls_available(1);
+			LOGUNIT_ASSERT(!errorReported(appender));
+			mock_smtp_counters n;
+			mock_smtp_get_counters(&n);
+			LOGUNIT_ASSERT(n.starttls_calls >= 1);
+			LOGUNIT_ASSERT(n.auth_attempts >= 1);
+			LOGUNIT_ASSERT_EQUAL(1, n.messages_sent);
+			mock_smtp_capture c;
+			LOGUNIT_ASSERT(mock_smtp_get_capture(&c));
 		}
 
-		void testMockBadCertificateReported()
+		// 2. Credentials set, server does NOT offer STARTTLS: the session
+		//    must fail rather than send credentials in clear text.
+		void testMockCredentialsRequireStartTLSCase2()
 		{
 			auto root = Logger::getRootLogger();
+			mock_smtp_set_starttls_available(false);
+			auto appender = makeAppender();
+			appender->setSMTPUsername(LOG4CXX_STR("user"));
+			appender->setSMTPPassword(LOG4CXX_STR("secret"));
+			appender->activateOptions();
 
-			// 1. Bad certificate with credentials configured: the session fails,
-			//    an error is reported, no credentials are sent, no message is sent.
-			{
-				LogLog::debug(LOG4CXX_STR("Start bad certificate with credentials test"));
-				mock_smtp_reset();
-				mock_smtp_set_starttls_available(1);
-				mock_smtp_set_mode(MOCK_SMTP_BAD_CERTIFICATE);
-				auto appender = makeAppender();
-				appender->setSMTPUsername(LOG4CXX_STR("user"));
-				appender->setSMTPPassword(LOG4CXX_STR("secret"));
-				appender->activateOptions();
+			LOG4CXX_ERROR(root, "with credentials, no STARTTLS");
 
-				LOG4CXX_ERROR(root, "bad certificate with credentials");
+			LOGUNIT_ASSERT(errorReported(appender));
+			mock_smtp_counters n;
+			mock_smtp_get_counters(&n);
+			LOGUNIT_ASSERT_EQUAL(0, n.messages_sent);
+			mock_smtp_capture c;
+			LOGUNIT_ASSERT(!mock_smtp_get_capture(&c));
+		}
 
-				LOGUNIT_ASSERT(errorReported(appender));
-				mock_smtp_counters n;
-				mock_smtp_get_counters(&n);
-				LOGUNIT_ASSERT_EQUAL(0, n.auth_attempts);
-				LOGUNIT_ASSERT_EQUAL(0, n.messages_sent);
-				mock_smtp_capture c;
-				LOGUNIT_ASSERT(!mock_smtp_get_capture(&c));
-			}
+		// 3. No credentials, server does NOT offer STARTTLS: delivery works
+		//    in clear text, because TLS is only required when authenticating.
+		void testMockCredentialsRequireStartTLSCase3()
+		{
+			auto root = Logger::getRootLogger();
+			auto appender = makeAppender();
+			// makeAppender() sets no username/password
+			LOG4CXX_ERROR(root, "no credentials, no STARTTLS");
 
-			// 2. Bad certificate without credentials: the TLS handshake still
-			//    fails, so the error is still reported and nothing is delivered.
-			{
-				LogLog::debug(LOG4CXX_STR("Start bad certificate without credentials test"));
-				mock_smtp_reset();
-				mock_smtp_set_starttls_available(1);
-				mock_smtp_set_mode(MOCK_SMTP_BAD_CERTIFICATE);
-				auto appender = makeAppender();
+			LOGUNIT_ASSERT(!errorReported(appender));
+			mock_smtp_counters n;
+			mock_smtp_get_counters(&n);
+			LOGUNIT_ASSERT_EQUAL(0, n.auth_attempts);
+			LOGUNIT_ASSERT_EQUAL(1, n.messages_sent);
+		}
 
-				LOG4CXX_ERROR(root, "bad certificate without credentials");
+		// 1. Bad certificate with credentials configured: the session fails,
+		//    an error is reported, no credentials are sent, no message is sent.
+		void testMockBadCertificateReportedCase1()
+		{
+			auto root = Logger::getRootLogger();
+			mock_smtp_set_mode(MOCK_SMTP_BAD_CERTIFICATE);
+			auto appender = makeAppender();
+			appender->setSMTPUsername(LOG4CXX_STR("user"));
+			appender->setSMTPPassword(LOG4CXX_STR("secret"));
+			appender->activateOptions();
 
-				LOGUNIT_ASSERT(errorReported(appender));
-				mock_smtp_counters n;
-				mock_smtp_get_counters(&n);
-				LOGUNIT_ASSERT_EQUAL(0, n.messages_sent);
-			}
+			LOG4CXX_ERROR(root, "bad certificate with credentials");
 
-			// 3. Recovery: once the mode returns to success, a fresh appender
-			//    delivers normally, so the failure is not sticky.
-			{
-				LogLog::debug(LOG4CXX_STR("Start after certificate recovered test"));
-				mock_smtp_reset();
-				mock_smtp_set_mode(MOCK_SMTP_SUCCESS);
-				auto appender = makeAppender();
+			LOGUNIT_ASSERT(errorReported(appender));
+			mock_smtp_counters n;
+			mock_smtp_get_counters(&n);
+			LOGUNIT_ASSERT_EQUAL(0, n.auth_attempts);
+			LOGUNIT_ASSERT_EQUAL(0, n.messages_sent);
+			mock_smtp_capture c;
+			LOGUNIT_ASSERT(!mock_smtp_get_capture(&c));
+		}
 
-				LOG4CXX_ERROR(root, "after certificate recovered");
+		// 2. Bad certificate without credentials: the TLS handshake still
+		//    fails, so the error is still reported and nothing is delivered.
+		void testMockBadCertificateReportedCase2()
+		{
+			auto root = Logger::getRootLogger();
+			mock_smtp_set_mode(MOCK_SMTP_BAD_CERTIFICATE);
+			auto appender = makeAppender();
 
-				LOGUNIT_ASSERT(!errorReported(appender));
-				mock_smtp_counters n;
-				mock_smtp_get_counters(&n);
-				LOGUNIT_ASSERT_EQUAL(1, n.messages_sent);
-			}
+			LOG4CXX_ERROR(root, "bad certificate without credentials");
 
-			// Leave the mock in its default state for later tests
-			mock_smtp_reset();
+			LOGUNIT_ASSERT(errorReported(appender));
+			mock_smtp_counters n;
+			mock_smtp_get_counters(&n);
+			LOGUNIT_ASSERT_EQUAL(0, n.messages_sent);
+		}
+
+		// 3. Recovery: once the mode returns to success, a fresh appender
+		//    delivers normally, so the failure is not sticky.
+		void testMockBadCertificateReportedCase3()
+		{
+			auto root = Logger::getRootLogger();
 			mock_smtp_set_mode(MOCK_SMTP_SUCCESS);
-			mock_smtp_set_starttls_available(1);
+			auto appender = makeAppender();
+
+			LOG4CXX_ERROR(root, "after certificate recovered");
+
+			LOGUNIT_ASSERT(!errorReported(appender));
+			mock_smtp_counters n;
+			mock_smtp_get_counters(&n);
+			LOGUNIT_ASSERT_EQUAL(1, n.messages_sent);
 		}
 
 #endif // defined(LOG4CXX_USE_MOCK_LIBESMTP)

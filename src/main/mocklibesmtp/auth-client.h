@@ -41,7 +41,7 @@ MOCK_ESMTP_API int  auth_set_mechanism_flags(auth_context_t context, unsigned se
 MOCK_ESMTP_API int  auth_set_interact_cb(auth_context_t context, auth_interact_t interact, void* arg);
 
 /* declared in libesmtp.h in the real library */
-MOCK_ESMTP_API struct mock_smtp_session;
+struct mock_smtp_session;
 MOCK_ESMTP_API int  smtp_auth_set_context(struct mock_smtp_session* session, auth_context_t context);
 
 #ifdef __cplusplus
