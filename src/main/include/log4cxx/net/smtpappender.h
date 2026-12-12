@@ -121,6 +121,7 @@ class LOG4CXX_EXPORT SMTPAppender : public AppenderSkeleton
 		buffersize | 1..10000000 | 512 |
 		evaluatorClass | (\ref AppenderSkeleton "2") | - |
 		allowPlainTextAuthentication | True,False | False |
+		opportunisticTLS | True,False | False |
 
 		\anchor asciiCheck (1) Only ASCII charaters
 
@@ -291,17 +292,6 @@ class LOG4CXX_EXPORT SMTPAppender : public AppenderSkeleton
 		for the SMTPAppender.
 		*/
 		void setEvaluatorClass(const LogString& value);
-
-		/**
-		The <b>LocationInfo</b> option is provided for compatibility with log4j
-		and has no effect in log4cxx.
-		*/
-		void setLocationInfo(bool locationInfo);
-
-		/**
-		Returns value of the <b>LocationInfo</b> option.
-		*/
-		bool getLocationInfo() const;
 }; // class SMTPAppender
 
 LOG4CXX_PTR_DEF(SMTPAppender);
