@@ -530,6 +530,7 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			// 1. Bad certificate with credentials configured: the session fails,
 			//    an error is reported, no credentials are sent, no message is sent.
 			{
+				LogLog::debug(LOG4CXX_STR("Start bad certificate with credentials test"));
 				mock_smtp_reset();
 				mock_smtp_set_starttls_available(1);
 				mock_smtp_set_mode(MOCK_SMTP_BAD_CERTIFICATE);
@@ -552,6 +553,7 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			// 2. Bad certificate without credentials: the TLS handshake still
 			//    fails, so the error is still reported and nothing is delivered.
 			{
+				LogLog::debug(LOG4CXX_STR("Start bad certificate without credentials test"));
 				mock_smtp_reset();
 				mock_smtp_set_starttls_available(1);
 				mock_smtp_set_mode(MOCK_SMTP_BAD_CERTIFICATE);
@@ -568,6 +570,7 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			// 3. Recovery: once the mode returns to success, a fresh appender
 			//    delivers normally, so the failure is not sticky.
 			{
+				LogLog::debug(LOG4CXX_STR("Start after certificate recovered test"));
 				mock_smtp_reset();
 				mock_smtp_set_mode(MOCK_SMTP_SUCCESS);
 				auto appender = makeAppender();
