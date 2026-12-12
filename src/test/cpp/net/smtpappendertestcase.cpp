@@ -463,7 +463,11 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 
 			// The accented letter and the euro sign are each replaced by '?',
 			// and the surrounding ASCII text is untouched.
+#if LOG4CXX_LOGCHAR_IS_WCHAR
 			LOGUNIT_ASSERT(body.find("na?ve ?5 end") != std::string::npos);
+#else
+			LOGUNIT_ASSERT(body.find("na??ve ???5 end") != std::string::npos);
+#endif
 		}
 
 		// 1. Credentials set, server offers STARTTLS: TLS is negotiated,
