@@ -117,7 +117,7 @@ jobs:
         cmake --build $ROOT/build/testing
 
         # Build and install the release version of log4cxx
-       cmake \
+        cmake \
           -DBUILD_TESTING=off \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
