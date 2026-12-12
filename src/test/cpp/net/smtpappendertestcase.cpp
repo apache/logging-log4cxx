@@ -28,6 +28,7 @@
 #include <log4cxx/helpers/fileinputstream.h>
 #include <log4cxx/helpers/loglog.h>
 #include <log4cxx/helpers/properties.h>
+#include <log4cxx/helpers/transcoder.h>
 #include <log4cxx/helpers/onlyonceerrorhandler.h>
 #include <log4cxx/helpers/system.h>
 #include <fstream>
@@ -107,7 +108,7 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 
 	public:
 
-		AppenderSkeleton* createAppenderSkeleton() const
+		AppenderSkeleton* createAppenderSkeleton() const override
 		{
 			return new log4cxx::net::SMTPAppender();
 		}
@@ -246,7 +247,8 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			File credentialsFile(credentialsFileName);
 			if (!credentialsFile.exists())
 			{
-				std::ofstream f(credentialsFileName);
+				LOG4CXX_ENCODE_CHAR(stdCredentialsFileName, credentialsFileName);
+				std::ofstream f(stdCredentialsFileName);
 				const char credentials[] =
 					"LOG4CXX_TEST_EMAIL_RECIPIENT=\n"
 					"LOG4CXX_TEST_SMTP_HOST_NAME=\n"
@@ -445,7 +447,11 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 			// Subject: each non-ASCII character becomes a single '?'
 			const char* subject = mock_smtp_find_header(&c, "Subject");
 			LOGUNIT_ASSERT(subject != NULL);
+#if LOG4CXX_LOGCHAR_IS_WCHAR
 			LOGUNIT_ASSERT_EQUAL(std::string("Alert caf? ??"), std::string(subject));
+#else
+			LOGUNIT_ASSERT_EQUAL(std::string("Alert caf?? ??????"), std::string(subject));
+#endif
 
 			// Body: every byte delivered is 7-bit ASCII
 			std::string body(c.body, c.body_len);
