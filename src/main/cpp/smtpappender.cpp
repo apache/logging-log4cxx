@@ -130,22 +130,22 @@ class SMTPSession
 			auth_set_mechanism_flags(authctx, AUTH_PLUGIN_PLAIN, 0);
 			auth_set_interact_cb(authctx, authinteract, (void*) this);
 
+			// Secure by default: never send AUTH credentials over an
+			// unencrypted connection. Require STARTTLS before
+			// authenticating unless the operator explicitly opted in
+			// to plain-text authentication via the
+			// AllowPlainTextAuthentication option.
+			if (!allowPlainTextAuth && !smtp_starttls_enable(session, Starttls_REQUIRED))
+			{
+				// The destructor does not run when a constructor throws
+				smtp_destroy_session(session);
+				auth_destroy_context(authctx);
+				throw Exception("SMTPAppender: STARTTLS is unavailable in this libESMTP build;"
+					" refusing to send SMTP credentials in clear text."
+					" Set AllowPlainTextAuthentication=true to override.");
+			}
 			if (*user || *pwd)
 			{
-				// Secure by default: never send AUTH credentials over an
-				// unencrypted connection. Require STARTTLS before
-				// authenticating unless the operator explicitly opted in
-				// to plain-text authentication via the
-				// AllowPlainTextAuthentication option.
-				if (!allowPlainTextAuth && !smtp_starttls_enable(session, Starttls_REQUIRED))
-				{
-					// The destructor does not run when a constructor throws
-					smtp_destroy_session(session);
-					auth_destroy_context(authctx);
-					throw Exception("SMTPAppender: STARTTLS is unavailable in this libESMTP build;"
-						" refusing to send SMTP credentials in clear text."
-						" Set AllowPlainTextAuthentication=true to override.");
-				}
 				smtp_auth_set_context(session, authctx);
 			}
 		}
