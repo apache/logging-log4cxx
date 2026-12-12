@@ -12,6 +12,9 @@ function(get_target_environment_path varName)
   if(LOG4CXX_QT_SUPPORT)
     list(APPEND PATH_FOR_TESTS "$<SHELL_PATH:$<TARGET_FILE_DIR:log4cxx-qt>>")
   endif(LOG4CXX_QT_SUPPORT)
+  if(LOG4CXX_TEST_ONLY_BUILD AND NOT ESMTP_FOUND)
+    list(APPEND PATH_FOR_TESTS "$<SHELL_PATH:$<TARGET_FILE_DIR:mocklibesmtp>>")
+  endif(LOG4CXX_TEST_ONLY_BUILD AND NOT ESMTP_FOUND)
   list(REMOVE_DUPLICATES PATH_FOR_TESTS)
 
   # Note: we need to include the APR DLLs on our path so that the tests will run.

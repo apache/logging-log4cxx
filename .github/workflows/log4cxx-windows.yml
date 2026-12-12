@@ -80,12 +80,13 @@ jobs:
         $Env:PATH += ";C:\msys64\usr\bin"
         pacman --noconfirm -S zip
 
-    - name: 'run cmake'
+    - name: 'Build log4cxx'
       shell: pwsh
       run: |
         $ErrorActionPreference="Stop"
         $ROOT=Get-Location
         Set-PSDebug -Trace 1
+        # Build the debug version of log4cxx
         cmake `
            -DLOG4CXX_TEST_ONLY_BUILD=1 `
            -DLOG4CXX_CHAR=wchar_t `
@@ -94,12 +95,24 @@ jobs:
            "-DLOG4CXX_TEST_PROGRAM_PATH=C:\msys64\usr\bin" `
            "-DCMAKE_TOOLCHAIN_FILE=$ROOT/vcpkg/scripts/buildsystems/vcpkg.cmake" `
            "-DVCPKG_TARGET_TRIPLET=x64-windows" `
-           "-DCMAKE_INSTALL_PREFIX=$ROOT/Libraries" `
            "-DLOG4CXX_BUILD_NEXT_ABI=${{ matrix.next_abi }}" `
            -S "$ROOT/main" `
-           -B "$ROOT/build"
+           -B "$ROOT/build/testing"
+        cmake --build "$ROOT/build/testing" --config Debug
 
-        cmake --build "$ROOT/build" --target INSTALL --config Release
+        # Build and install the release version of log4cxx
+        cmake `
+           -DBUILD_TESTING=off `
+           -DLOG4CXX_CHAR=wchar_t `
+           -DLOG4CXX_ENABLE_ODBC=on `
+           "-DLOG4CXX_QT_SUPPORT=${{ matrix.qt }}" `
+           "-DLOG4CXX_TEST_PROGRAM_PATH=C:\msys64\usr\bin" `
+           "-DCMAKE_TOOLCHAIN_FILE=$ROOT/vcpkg/scripts/buildsystems/vcpkg.cmake" `
+           "-DVCPKG_TARGET_TRIPLET=x64-windows" `
+           "-DCMAKE_INSTALL_PREFIX=$ROOT/Libraries" `
+           -S "$ROOT/main" `
+           -B "$ROOT/build/release"
+        cmake --build "$ROOT/build/release" --target INSTALL --config Release
 
     - name: 'test installation'
       shell: pwsh
@@ -107,29 +120,30 @@ jobs:
         $ErrorActionPreference="Stop"
         $ROOT=Get-Location
         Set-PSDebug -Trace 1
+
+        # Build MyApp
         cmake `
            "-DCMAKE_PREFIX_PATH=$ROOT/Libraries" `
            "-DCMAKE_TOOLCHAIN_FILE=$ROOT/vcpkg/scripts/buildsystems/vcpkg.cmake" `
            "-DVCPKG_TARGET_TRIPLET=x64-windows" `
            -S "$ROOT/main/src/examples/cpp/MyApp" `
-           -B "$ROOT/MyApp-build"
-
-        cmake --build "$ROOT/MyApp-build" --config Release
+           -B "$ROOT/build/MyApp"
+        cmake --build "$ROOT/build/MyApp" --config Release
 
         if ( "${{ matrix.qt }}" -eq "ON" ) {
+            # Build MyApp-qt
             cmake `
                "-DCMAKE_PREFIX_PATH=$ROOT/Libraries" `
                "-DCMAKE_TOOLCHAIN_FILE=$ROOT/vcpkg/scripts/buildsystems/vcpkg.cmake" `
                "-DVCPKG_TARGET_TRIPLET=x64-windows" `
                -S "$ROOT/main/src/examples/cpp/MyApp-qt" `
-               -B "$ROOT/MyApp-qt-build"
-
-            cmake --build "$ROOT/MyApp-qt-build" --config Release
+               -B "$ROOT/build/MyApp-qt"
+            cmake --build "$ROOT/build/MyApp-qt" --config Release
         }
 
     - name: run unit tests
       shell: pwsh
       timeout-minutes: 10
       run: |
-        cd build
-        ctest -C Release --output-on-failure
+        cd build/testing
+        ctest -C Debug --output-on-failure
