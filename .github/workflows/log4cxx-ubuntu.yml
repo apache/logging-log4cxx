@@ -93,11 +93,14 @@ jobs:
         if [ ${{ matrix.qt }} == ON ] && [ ${{ matrix.qt6 }} == OFF ]; then sudo apt-get install -y qtbase5-dev; fi
         if [ ${{ matrix.qt }} == ON ] && [ ${{ matrix.qt6 }} == ON ]; then sudo apt-get install -y qt6-base-dev; fi
 
-    - name: 'run cmake - posix'
+    - name: 'Build log4cxx'
       run: |
         ROOT=`pwd`
         set -x
+        # Build the debug version of log4cxx
         cmake \
+          -DBUILD_TESTING=on \
+          -DCMAKE_BUILD_TYPE=Debug \
           -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
           -DLOG4CXX_TEST_ONLY_BUILD=1 \
           -DLOG4CXX_ENABLE_ODBC=${{ matrix.odbc }} \
@@ -110,29 +113,45 @@ jobs:
           -DLOG4CXX_BUILD_NEXT_ABI=${{ matrix.next_abi }} \
           -DCMAKE_INSTALL_PREFIX=$ROOT/lib \
           -S $ROOT/main \
-          -B $ROOT/build
-        cmake --build $ROOT/build --target install
+          -B $ROOT/build/testing
+        cmake --build $ROOT/build/testing
+
+        # Build and install the release version of log4cxx
+       cmake \
+          -DBUILD_TESTING=off \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+          -DLOG4CXX_ENABLE_ODBC=${{ matrix.odbc }} \
+          -DLOG4CXX_QT_SUPPORT=${{ matrix.qt }} \
+          -DLOG4CXX_MULTIPROCESS_ROLLING_FILE_APPENDER=${{ matrix.multiprocess }} \
+          -DLOG4CXX_EVENTS_AT_EXIT=${{ matrix.exitevents }} \
+          -DLOG4CXX_CHAR=${{ matrix.logchar }} \
+          -DCMAKE_INSTALL_PREFIX=$ROOT/lib \
+          -S $ROOT/main \
+          -B $ROOT/build/release
+        cmake --build $ROOT/build/release --target install
 
     - name: 'test installation'
       run: |
         ROOT=`pwd`
         set -x
+        # Build MyApp
         cmake \
           -DCMAKE_PREFIX_PATH=$ROOT/lib \
           -S $ROOT/main/src/examples/cpp/MyApp \
-          -B $ROOT/MyApp-build
-        cmake --build $ROOT/MyApp-build
+          -B $ROOT/build/MyApp
+        cmake --build $ROOT/build/MyApp
         if [ ${{ matrix.qt }} == ON ]; then
             cmake \
               -DCMAKE_PREFIX_PATH=$ROOT/lib \
               -S $ROOT/main/src/examples/cpp/MyApp-qt \
-              -B $ROOT/MyApp-qt-build
-            cmake --build $ROOT/MyApp-qt-build
+              -B $ROOT/build/MyApp-qt
+            cmake --build $ROOT/build/MyApp-qt
         fi
 
     - name: run unit tests
       timeout-minutes: 10
       run: |
         ROOT=`pwd`
-        cd $ROOT/build
+        cd $ROOT/build/testing
         ctest -C Debug --output-on-failure
