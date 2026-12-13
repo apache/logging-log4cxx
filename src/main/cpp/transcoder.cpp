@@ -286,8 +286,8 @@ static void encodeUTF16(unsigned int sv, String& dst)
 		unsigned char w = (unsigned char) (u - 1);
 		unsigned short hs = (0xD800 + ((w & 0xF) << 6) + ((sv & 0xFFFF) >> 10));
 		unsigned short ls = (0xDC00 + (sv & 0x3FF));
-		dst.push_back(static_cast<typename String::value_type>(hs))
-		dst.push_back(static_cast<typename String::value_type>(ls))
+		dst.push_back(static_cast<typename String::value_type>(hs));
+		dst.push_back(static_cast<typename String::value_type>(ls));
 	}
 }
 
