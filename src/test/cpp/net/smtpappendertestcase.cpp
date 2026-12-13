@@ -433,11 +433,19 @@ class SMTPAppenderTestCase : public AppenderSkeletonTestCase
 		{
 			auto appender = makeAppender();
 			// "Alert caf\u00e9 \u4e2d\u6587" - a Latin-1 and a CJK character in the subject
+#if LOG4CXX_LOGCHAR_IS_WCHAR
 			appender->setSubject(LOG4CXX_STR("Alert caf\u00e9 \u4e2d\u6587"));
+#else
+			appender->setSubject(LOG4CXX_STR("Alert caf\xc3\xa9 \xe4\xb8\xad\xe6\x96\x87"));
+#endif
 			auto root = Logger::getRootLogger();
 
 			// "na\u00efve \u20ac5" - accented letter and euro sign in the body
+#if LOG4CXX_LOGCHAR_IS_WCHAR
 			LOG4CXX_ERROR(root, LOG4CXX_STR("na\u00efve \u20ac5 end"));
+#else
+			LOG4CXX_ERROR(root, LOG4CXX_STR("na\xc3\xafve \xe2\x82\xac" "5 end"));
+#endif
 
 			LOGUNIT_ASSERT(!errorReported(appender));
 
