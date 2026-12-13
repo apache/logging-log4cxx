@@ -57,7 +57,7 @@ class ODBCAppenderTestCase : public AppenderSkeletonTestCase
 		}
 
 		// Flush the last message to the database prior to process termination
-		void tearDown()
+		void tearDown() override
 		{
 			LogManager::shutdown();
 		}
