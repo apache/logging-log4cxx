@@ -179,7 +179,6 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 				(void)i;
 				try
 				{
-					apr_sleep(30000);    // 30 milliseconds
 					s->open();
 					LOGUNIT_ASSERT(s->is_open());
 					break;
@@ -190,6 +189,7 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 					helpers::StringHelper::toString(TEST_PORT, msg);
 					helpers::LogLog::warn(msg, e);
 				}
+				apr_sleep(30000);    // 30 milliseconds
 			}
 			int exitCode;
 			apr_exit_why_e reason;
