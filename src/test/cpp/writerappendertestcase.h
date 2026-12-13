@@ -27,7 +27,7 @@ class WriterAppenderTestCase : public AppenderSkeletonTestCase
 {
 
 	public:
-		log4cxx::AppenderSkeleton* createAppenderSkeleton() const;
+		log4cxx::AppenderSkeleton* createAppenderSkeleton() const override;
 
 		virtual log4cxx::WriterAppender* createWriterAppender() const = 0;
 

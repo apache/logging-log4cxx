@@ -75,7 +75,7 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 			LogManager::shutdown();
 		}
 
-		AppenderSkeleton* createAppenderSkeleton() const
+		AppenderSkeleton* createAppenderSkeleton() const override
 		{
 			return new log4cxx::net::TelnetAppender();
 		}
@@ -174,12 +174,12 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 			startTestInstance(&pid, attr, args, p);
 			auto addr = helpers::InetAddress::getByName(LOG4CXX_STR("127.0.0.1"));
 			auto s = helpers::Socket::create(addr, TEST_PORT);
-			for (auto i : {1, 2, 3})
+			for (auto i : {1, 2, 3, 4})
 			{
 				(void)i;
 				try
 				{
-					apr_sleep(100000);    // 100 milliseconds
+					apr_sleep(30000);    // 30 milliseconds
 					s->open();
 					LOGUNIT_ASSERT(s->is_open());
 					break;

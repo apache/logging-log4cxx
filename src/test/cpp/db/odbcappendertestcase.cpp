@@ -51,7 +51,7 @@ class ODBCAppenderTestCase : public AppenderSkeletonTestCase
 
 	public:
 
-		AppenderSkeleton* createAppenderSkeleton() const
+		AppenderSkeleton* createAppenderSkeleton() const override
 		{
 			return new db::ODBCAppender();
 		}

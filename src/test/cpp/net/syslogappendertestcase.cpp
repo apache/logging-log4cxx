@@ -53,7 +53,7 @@ class SyslogAppenderTestCase : public AppenderSkeletonTestCase
 
 	public:
 
-		AppenderSkeleton* createAppenderSkeleton() const
+		AppenderSkeleton* createAppenderSkeleton() const override
 		{
 			return new log4cxx::net::SyslogAppender();
 		}
