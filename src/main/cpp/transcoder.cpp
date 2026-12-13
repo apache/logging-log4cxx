@@ -278,7 +278,7 @@ static void encodeUTF16(unsigned int sv, String& dst)
 {
 	if (sv < 0x10000)
 	{
-		dst.append(1, sv);
+		dst.push_back(static_cast<typename String::value_type>(sv));
 	}
 	else
 	{
@@ -286,8 +286,8 @@ static void encodeUTF16(unsigned int sv, String& dst)
 		unsigned char w = (unsigned char) (u - 1);
 		unsigned short hs = (0xD800 + ((w & 0xF) << 6) + ((sv & 0xFFFF) >> 10));
 		unsigned short ls = (0xDC00 + (sv & 0x3FF));
-		dst.append(1, hs);
-		dst.append(1, ls);
+		dst.push_back(static_cast<typename String::value_type>(hs))
+		dst.push_back(static_cast<typename String::value_type>(ls))
 	}
 }
 
@@ -406,7 +406,7 @@ void Transcoder::decode(const CFStringRef& src, LogString& dst)
 
 CFStringRef Transcoder::encode(const LogString& src)
 {
-	std::basic_string<char16_t> tmp;
+	std::vector<UniChar> tmp;
 	for (auto ch : src)
 		encodeUTF16(ch, tmp);
 	return CFStringCreateWithCharacters(kCFAllocatorDefault, tmp.data(), tmp.size());

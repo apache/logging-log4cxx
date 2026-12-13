@@ -4,7 +4,7 @@
 #if !defined(__COREFOUNDATION_CFSTRING__)
 #define __COREFOUNDATION_CFSTRING__ 1
 extern "C" {
-typedef char16_t UniChar;
+typedef unsigned short UniChar;
 typedef long CFIndex;
 typedef struct __CFRange {
 	CFIndex location;
