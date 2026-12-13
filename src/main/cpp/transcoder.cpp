@@ -406,7 +406,7 @@ void Transcoder::decode(const CFStringRef& src, LogString& dst)
 
 CFStringRef Transcoder::encode(const LogString& src)
 {
-	std::basic_string<unsigned short> tmp;
+	std::basic_string<char16_t> tmp;
 	for (auto ch : src)
 		encodeUTF16(ch, tmp);
 	return CFStringCreateWithCharacters(kCFAllocatorDefault, tmp.data(), tmp.size());
