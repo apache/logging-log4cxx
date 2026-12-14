@@ -173,16 +173,21 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 			apr_proc_t pid;
 			startTestInstance(&pid, attr, args, p);
 			auto addr = helpers::InetAddress::getByName(LOG4CXX_STR("127.0.0.1"));
-			auto s = helpers::Socket::create(addr, TEST_PORT);
-			for (auto i : {1, 2, 3, 4})
+			helpers::SocketPtr s;
+			bool connected = false;
+			// Poll for up to 2.5s using a fresh Socket per attempt
+			for (int attempt = 0; attempt < 50; ++attempt)
 			{
-				(void)i;
+				apr_sleep(50000);    // 50 milliseconds
 				try
 				{
-					apr_sleep(30000);    // 30 milliseconds
+					s = helpers::Socket::create(addr, TEST_PORT);
 					s->open();
-					LOGUNIT_ASSERT(s->is_open());
-					break;
+					if (s->is_open())
+					{
+						connected = true;
+						break;
+					}
 				}
 				catch (const SocketException& e)
 				{
@@ -190,7 +195,17 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 					helpers::StringHelper::toString(TEST_PORT, msg);
 					helpers::LogLog::warn(msg, e);
 				}
+
+				// Fail fast if the child process already exited unexpectedly
+				int exitCode = 0;
+				apr_exit_why_e reason;
+				if (apr_proc_wait(&pid, &exitCode, &reason, APR_NOWAIT) == APR_CHILD_DONE)
+				{
+					break;
+				}
 			}
+			LOGUNIT_ASSERT(connected);
+
 			int exitCode;
 			apr_exit_why_e reason;
 			apr_proc_wait(&pid, &exitCode, &reason, APR_WAIT);
@@ -199,6 +214,9 @@ class TelnetAppenderTestCase : public AppenderSkeletonTestCase
 				helpers::LogLog::debug(helpers::SubProcessFailure::makeMessage(LOG4CXX_STR("child"), exitCode, reason));
 			}
 			LOGUNIT_ASSERT_EQUAL(exitCode, 0);
+
+			// Flush/close output stream handle before reading the file back
+			output.close();
 
 			// Check some messages were written by the testActivateWriteClose TelnetAppender
 			bool connectionSeen = false;
