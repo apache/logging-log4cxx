@@ -75,13 +75,10 @@ class NTEventLogAppenderTestCase : public AppenderSkeletonTestCase
 				expectedId += oldest;
 			}
 
-
-			Date now;
-			auto expectedTime = static_cast<DWORD>(now.getTime() / Date::getMicrosecondsPerSecond());
 			{
-				NTEventLogAppenderPtr appender(new NTEventLogAppender());
+				auto appender = std::make_shared<NTEventLogAppender>();
 				appender->setSource(LOG4CXX_STR("log4cxx_test"));
-				LayoutPtr layout(new PatternLayout(LOG4CXX_STR("%c - %m%n")));
+				auto layout = std::make_shared<PatternLayout>(LOG4CXX_STR("%c - %m%n"));
 				appender->setLayout(layout);
 				if (!appender->activateOptions())
 				{
@@ -90,8 +87,12 @@ class NTEventLogAppenderTestCase : public AppenderSkeletonTestCase
 					LogLog::warn(LOG4CXX_STR("Skipping test: unable to activate NTEventLogAppender."));
 					return;
 				}
-				LoggingEventPtr event(new LoggingEvent(
-						LOG4CXX_STR("org.foobar"), Level::getInfo(), LOG4CXX_STR("Hello,  World"), LOG4CXX_LOCATION));
+				auto event = std::make_shared<LoggingEvent>
+					( LOG4CXX_STR("org.foobar")
+					, Level::getInfo()
+					, LOG4CXX_STR("Hello,  World")
+					, LOG4CXX_LOCATION
+					);
 				appender->doAppend( event );
 			}
 			hEventLog = ::OpenEventLogW(NULL, L"log4cxx_test");
