@@ -17,6 +17,17 @@
 
 #include <fuzzer/FuzzedDataProvider.h>
 #include <log4cxx/xml/domconfigurator.h>
+#include <netdb.h>
+
+extern "C" int getaddrinfo
+	( const char*            node
+	, const char*            service
+	, const struct addrinfo* hints
+	, struct addrinfo**      res
+	)
+{
+    return EAI_NONAME;
+}
 
 namespace
 {

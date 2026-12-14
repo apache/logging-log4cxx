@@ -53,6 +53,17 @@
 #include <log4cxx/simplelayout.h>
 #include <log4cxx/spi/loggerrepository.h>
 #include <log4cxx/propertyconfigurator.h>
+#include <netdb.h>
+
+extern "C" int getaddrinfo
+        ( const char*            node
+        , const char*            service
+        , const struct addrinfo* hints
+        , struct addrinfo**      res
+        )
+{
+    return EAI_NONAME;
+}
 
 using namespace log4cxx;
 
