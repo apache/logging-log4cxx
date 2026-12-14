@@ -132,6 +132,7 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 add_subdirectory(src)
 
 ## Installing
+if(NOT LOG4CXX_TEST_ONLY_BUILD)
 if(WIN32)
   option(LOG4CXX_INSTALL_PDB "Install .pdb files (if generated)"  ON)
 endif()
@@ -239,6 +240,7 @@ if(LOG4CXX_QT_SUPPORT)
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${LOG4CXX_LIB_NAME}
   )
 endif(LOG4CXX_QT_SUPPORT)
+endif(NOT LOG4CXX_TEST_ONLY_BUILD)
 
 #
 # Get variables used in configuration information messages from subdirectories

@@ -15,6 +15,10 @@
 # limitations under the License.
 #
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/compiler-features/check-compiler-support.cmake)
+if(LOG4CXX_TEST_ONLY_BUILD)
+  # A mocked esmtp is available when libesmtp is not
+  set(HAS_LIBESMTP 1)
+endif()
 
 add_subdirectory(main)
 target_compile_definitions(log4cxx PRIVATE ${LOG4CXX_COMPILE_DEFINITIONS} ${APR_COMPILE_DEFINITIONS} ${APR_UTIL_COMPILE_DEFINITIONS} )
