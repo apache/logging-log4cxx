@@ -17,6 +17,7 @@
 
 #if defined(_WIN32) && !defined(_WIN32_WCE)
 #include <log4cxx/nt/nteventlogappender.h>
+#include <log4cxx/helpers/loglog.h>
 #include "../appenderskeletontestcase.h"
 #include "windows.h"
 #include <log4cxx/logger.h>
@@ -74,18 +75,24 @@ class NTEventLogAppenderTestCase : public AppenderSkeletonTestCase
 				expectedId += oldest;
 			}
 
-
-			Date now;
-			DWORD expectedTime = now.getTime() / Date::getMicrosecondsPerSecond();
 			{
-				NTEventLogAppenderPtr appender(new NTEventLogAppender());
+				auto appender = std::make_shared<NTEventLogAppender>();
 				appender->setSource(LOG4CXX_STR("log4cxx_test"));
-				LayoutPtr layout(new PatternLayout(LOG4CXX_STR("%c - %m%n")));
+				auto layout = std::make_shared<PatternLayout>(LOG4CXX_STR("%c - %m%n"));
 				appender->setLayout(layout);
-				appender->activateOptions();
-
-				LoggingEventPtr event(new LoggingEvent(
-						LOG4CXX_STR("org.foobar"), Level::getInfo(), LOG4CXX_STR("Hello,  World"), LOG4CXX_LOCATION));
+				if (!appender->activateOptions())
+				{
+					// In restricted CI environments without HKLM write permissions,
+					// RegisterEventSourceW fails with ERROR_ACCESS_DENIED (5).
+					LogLog::warn(LOG4CXX_STR("Skipping test: unable to activate NTEventLogAppender."));
+					return;
+				}
+				auto event = std::make_shared<LoggingEvent>
+					( LOG4CXX_STR("org.foobar")
+					, Level::getInfo()
+					, LOG4CXX_STR("Hello,  World")
+					, LOG4CXX_LOCATION
+					);
 				appender->doAppend( event );
 			}
 			hEventLog = ::OpenEventLogW(NULL, L"log4cxx_test");
