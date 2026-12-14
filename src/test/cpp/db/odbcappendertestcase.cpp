@@ -51,13 +51,13 @@ class ODBCAppenderTestCase : public AppenderSkeletonTestCase
 
 	public:
 
-		AppenderSkeleton* createAppenderSkeleton() const
+		AppenderSkeleton* createAppenderSkeleton() const override
 		{
 			return new db::ODBCAppender();
 		}
 
 		// Flush the last message to the database prior to process termination
-		void tearDown()
+		void tearDown() override
 		{
 			LogManager::shutdown();
 		}
