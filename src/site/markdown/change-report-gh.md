@@ -25,7 +25,7 @@ Change Log {#changelog}
 
 | Version             | Date       | Description          |
 | ------------------- | ---------- | -------------------- |
-| [2.0.0](#rel_2_0_0) | 2026-XX-XX | ABI altering release |
+| [2.0.0](#rel_2_0_0) | 2026-12-18 | ABI altering release |
 | [1.8.0](#rel_1_8_0) | 2026-07-29 | Maintenance release  |
 | [1.7.0](#rel_1_7_0) | 2026-04-04 | Maintenance release  |
 | [1.6.1](#rel_1_6_1) | 2026-01-09 | Bugfix release       |
@@ -55,7 +55,7 @@ Change Log {#changelog}
 | [0.0.1](#rel_0_1)   | 2003-05-31 |                      |
 
 
-## Release 2.0.0 - 2026-XX-XX {#rel_2_0_0}
+## Release 2.0.0 - 2026-12-18 {#rel_2_0_0}
 
 This major release includes the following alterations to the application binary interface (ABI).
 

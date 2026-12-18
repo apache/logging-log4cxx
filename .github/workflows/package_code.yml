@@ -73,6 +73,7 @@ jobs:
 
     - name: 'Configure Dependencies'
       run: |
+        sudo apt-get update
         sudo apt-get install -y libapr1-dev libaprutil1-dev
 
     - name: 'Test the archive'
