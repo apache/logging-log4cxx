@@ -219,9 +219,6 @@ bool AppenderAttachableImpl::replaceAppender(const AppenderPtr& oldAppender, con
 void AppenderAttachableImpl::replaceAppenders(const AppenderList& newList)
 {
 	std::lock_guard<std::mutex> lock(m_priv->m_writeMutex);
-	auto allAppenders = m_priv->getAppenders();
-	for (auto& a : *allAppenders)
-		a->close();
 	m_priv->setAppenders(newList);
 }
 
