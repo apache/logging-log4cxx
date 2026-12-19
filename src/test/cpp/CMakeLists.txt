@@ -65,6 +65,7 @@ set(ALL_LOG4CXX_TESTS
     levelchangetestcase
     loggertestcase
     loggerappendertests
+    loggereventtests
     loggerthresholdtests
     mdctestcase
     minimumtestcase
