@@ -21,6 +21,7 @@
 #include <log4cxx/simplelayout.h>
 #include <log4cxx/helpers/optionconverter.h>
 #include <log4cxx/helpers/transcoder.h>
+#include <log4cxx/helpers/filesystempath.h>
 #include <log4cxx/spi/configurator.h>
 #include "logunit.h"
 #include "vectorappender.h"
@@ -36,14 +37,19 @@ LOGUNIT_CLASS(LoggerEventTest)
 	LOGUNIT_TEST(testBufferedOutputWhileReconfiguring);
 	LOGUNIT_TEST_SUITE_END();
 
-	LogString logFile = helpers::OptionConverter::substVars
-		( LOG4CXX_STR("${PROGRAM_FILE_PATH.PARENT_PATH}/${PROGRAM_FILE_PATH.STEM}.log")
-		, spi::Configurator::properties()
-		);
+	LogString logFile;
 
 public:
 	void setUp() override
 	{
+#if !LOG4CXX_HAS_FILESYSTEM_PATH
+		spi::Configurator::properties().setProperty(LOG4CXX_STR("PROGRAM_FILE_PATH.PARENT_PATH"), LOG4CXX_STR("output"));
+		spi::Configurator::properties().setProperty(LOG4CXX_STR("PROGRAM_FILE_PATH.STEM"), LOG4CXX_STR("loggereventtests"));
+#endif
+		logFile = helpers::OptionConverter::substVars
+			( LOG4CXX_STR("${PROGRAM_FILE_PATH.PARENT_PATH}/${PROGRAM_FILE_PATH.STEM}.log")
+			, spi::Configurator::properties()
+			);
 		LOG4CXX_ENCODE_CHAR(stdLogFile, logFile);
 		std::remove(stdLogFile.c_str());
 	}
