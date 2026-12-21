@@ -42,11 +42,7 @@ AppenderSkeleton::AppenderSkeleton(const LayoutPtr& layout)
 
 }
 
-AppenderSkeleton::~AppenderSkeleton()
-{
-	if (m_priv->setClosed())
-		m_priv->shutdown();
-}
+AppenderSkeleton::~AppenderSkeleton() {}
 
 bool AppenderSkeleton::activateOptions()
 {
