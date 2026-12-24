@@ -24,7 +24,7 @@ Build {#build}
 As of version 0.11.0, the only supported build system for Log4cxx is CMake.
 Have a look at the [Building with CMake] page for more information.
 If you have trouble building, either [create an issue]
-or send a message to the [users mailing list](mailto:log4cxx-user@logging.apache.org).
+or send a message to the [developer mailing list](mailto:dev@logging.apache.org).
 
 Various Linux distributions already have Log4cxx as part of their package
 managers - consult the documentation for your distribution to determine

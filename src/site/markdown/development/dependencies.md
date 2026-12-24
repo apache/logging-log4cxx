@@ -77,7 +77,6 @@ The following table lists CMake options that require additional dependencies.
 
 |CMake option   |Dependency Name|Version| Dependency Type | Homepage|
 |---------------|---------------| :---: |---------------|--------|
-|LOG4CXX_MULTIPROCESS_ROLLING_FILE_APPENDER |Boost | any   | Compile/runtime. Not required if your compiler supports C++17 | https://boost.org |
 |ENABLE_FMT_ASYNC | {fmt}    | 9+     | Compile/runtime | https://github.com/fmtlib/fmt |
 |ENABLE_FMT_LAYOUT | {fmt}    | 9+     | Compile/runtime | https://github.com/fmtlib/fmt |
 |LOG4CXX_ENABLE_ODBC | unixodbc    | any     | Compile/runtime (not on Windows) | https://www.unixodbc.org/ |
