@@ -14,7 +14,13 @@
 # limitations under the License.
 name: log4cxx-msys2
 
-on: [push, pull_request]
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
 
 jobs:
   job:
