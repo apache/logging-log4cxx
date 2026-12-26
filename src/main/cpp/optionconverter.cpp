@@ -29,6 +29,7 @@
 #include <log4cxx/level.h>
 #include <log4cxx/helpers/class.h>
 #include <log4cxx/helpers/loader.h>
+#include <log4cxx/helpers/loglog.h>
 #include <log4cxx/helpers/system.h>
 #include <log4cxx/helpers/transcoder.h>
 #include <log4cxx/file.h>
@@ -59,8 +60,10 @@ bool isRecursiveReference(const LogString& newkey, const LogStringChain* path, i
 	if (100 < depth)
 	{
 		LogString msg(LOG4CXX_STR("The variable ${"));
+		msg.append(path->item);
+		msg.append(LOG4CXX_STR("} definition depth is greater than 100 at ${"));
 		msg.append(newkey);
-		msg.append(LOG4CXX_STR("} definition depth is greater than 100"));
+		msg.append(LOG4CXX_STR("}"));
 		throw helpers::IllegalArgumentException(msg);
 	}
 	bool result = false;

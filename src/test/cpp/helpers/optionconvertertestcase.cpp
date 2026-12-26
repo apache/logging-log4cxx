@@ -187,9 +187,8 @@ public:
 			if (item != 'z')
 			{
 				++item;
-				return result;
 			}
-			if (result.size() < 2)
+			else if (result.size() < 2)
 			{
 				result[0] = 'a';
 				result.push_back('a');
@@ -230,9 +229,8 @@ public:
 			if (item != 'z')
 			{
 				++item;
-				return result;
 			}
-			if (result.size() < 2)
+			else if (result.size() < 2)
 			{
 				result[0] = 'a';
 				result.push_back('a');
