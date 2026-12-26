@@ -24,9 +24,9 @@ Testing coverage {#supported-systems}
 These Github provided environments are
 used in continuous integration and unit testing:
 
-* Windows - Visual Studio 2022
-* Ubuntu 22.04 - GNU g++ 11.4.0, Clang 14.0.0
+* Windows - Visual Studio 17 2022, Visual Studio 18 2026
 * Ubuntu 24.04 - GNU g++ 13.3.0, Clang 18.1.3
-* MacOS 14 - AppleClang 15.0
+* Ubuntu 26.04 - GNU g++ 15.2.0, Clang 21.1.8
 * MacOS 15 - AppleClang 17.0
-* Msys2 - ucrt-x86_64/mingw-x86_64, GNU g++ 15.2.0 and Clang 21.1.8
+* MacOS 26 - AppleClang 21.0, GNU g++ 15.3.0
+* Msys2 - ucrt-x86_64, GNU g++ 16.2.0 and Clang 23.1.8
