@@ -54,13 +54,20 @@ struct LogStringChain
 };
 
 /// Is \c item referenced in \c path
-bool isRecursiveReference(const LogString& newkey, const LogStringChain* path)
+bool isRecursiveReference(const LogString& newkey, const LogStringChain* path, int depth = 0)
 {
+	if (100 < depth)
+	{
+		LogString msg(LOG4CXX_STR("The variable ${"));
+		msg.append(newkey);
+		msg.append(LOG4CXX_STR("} definition depth is greater than 100"));
+		throw helpers::IllegalArgumentException(msg);
+	}
 	bool result = false;
 	if (path->item == newkey)
 		result = true;
 	else if (path->parent)
-		result = isRecursiveReference(newkey, path->parent);
+		result = isRecursiveReference(newkey, path->parent, depth + 1);
 	return result;
 }
 

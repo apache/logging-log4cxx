@@ -51,6 +51,7 @@ LOGUNIT_CLASS(OptionConverterTestCase)
 	LOGUNIT_TEST(varSubstTest5);
 	LOGUNIT_TEST(varSubstRecursiveReferenceTest);
 	LOGUNIT_TEST(testAdversarialProperties);
+	LOGUNIT_TEST(testAdversarialVariableDefinitionDepth);
 	LOGUNIT_TEST(toIntReturnsDefaultOnOverflow);
 	LOGUNIT_TEST(toIntReturnsDefaultOnMalformedInput);
 	LOGUNIT_TEST(toFileSizeAcceptsValidValues);
@@ -182,15 +183,66 @@ public:
 		auto nextVarName = [](const LogString& varName) -> LogString
 		{
 			LogString result = varName;
-			for (auto& item : result)
-				if (item != 'z')
-					++item;
-			if (result == varName && result.size() < 2)
+			auto& item = result.back();
+			if (item != 'z')
+			{
+				++item;
+				return result;
+			}
+			if (result.size() < 2)
 			{
 				result[0] = 'a';
 				result.push_back('a');
 			}
-			else if (result == varName)
+			else
+				result.clear();
+			return result;
+		};
+		Properties props;
+		for (LogString varName = LOG4CXX_STR("a"); !varName.empty(); varName = nextVarName(varName))
+		{
+			// A value that includes all subsequent variables
+			LogString varValue;
+			for (LogString varNameRef = nextVarName(varName); !varNameRef.empty(); varNameRef = nextVarName(varNameRef))
+				varValue += LOG4CXX_STR("${") + varNameRef + LOG4CXX_STR("}");
+			if (varValue.empty())
+				varValue = LOG4CXX_STR("a variable value");
+			props.setProperty(varName, varValue);
+		}
+		try
+		{
+			OptionConverter::substVars(LOG4CXX_STR("${a}"), props);
+			LOGUNIT_ASSERT(false);
+		}
+		catch (const IllegalArgumentException& ex)
+		{
+			LOG4CXX_DECODE_CHAR(lsMsg, ex.what());
+			LogLog::debug(lsMsg);
+		}
+	}
+
+	void testAdversarialVariableDefinitionDepth()
+	{
+		auto nextVarName = [](const LogString& varName) -> LogString
+		{
+			LogString result = varName;
+			auto& item = result.back();
+			if (item != 'z')
+			{
+				++item;
+				return result;
+			}
+			if (result.size() < 2)
+			{
+				result[0] = 'a';
+				result.push_back('a');
+			}
+			else if (result[0] != 'z')
+			{
+				++result[0];
+				result[1] = 'a';
+			}
+			else
 				result.clear();
 			return result;
 		};
