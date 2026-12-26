@@ -140,7 +140,13 @@ LogString substVarsSafely(const LogString& val, const helpers::Properties& props
 					LogString recursiveReplacement = substVarsSafely(replacement, props, &current);
 					sbuf.append(recursiveReplacement);
 				}
-
+				if (10000 < sbuf.size())
+				{
+					LogString msg(LOG4CXX_STR("The variable ${"));
+					msg.append(key);
+					msg.append(LOG4CXX_STR("} expansion exceeds 10000 characters"));
+					throw helpers::IllegalArgumentException(msg);
+				}
 				i = k + DELIM_STOP_LEN;
 			}
 		}
