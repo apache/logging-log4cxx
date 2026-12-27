@@ -44,7 +44,7 @@ The following <b>param</b> elements  are optional:
   The TCP/IP port number on the SMTP server.
   By default port 25 is assumed.
 - <b>subject</b> -
-  Content for the the <b>subject</b> field of the message.
+  Content for the <b>subject</b> field of the message.
 - <b>smtpUsername</b> -
   Provided when the SMTP server requests authentication.
 - <b>smtpPassword</b> -

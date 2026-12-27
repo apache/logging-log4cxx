@@ -45,7 +45,7 @@ log events will eventually arrive at the server.
 - If the remote server is down, the logging requests are simply dropped.
 However, if and when the server comes back up,
 then event transmission is resumed transparently.
-This transparent reconneciton is performed by a <em>connector</em>
+This transparent reconnection is performed by a <em>connector</em>
 task which periodically attempts to connect to the server.
 
 - Logging events are automatically <em>buffered</em> by the
@@ -55,7 +55,7 @@ by the client, the client will not be affected by the slow
 network connection. However, if the network connection is slower
 then the rate of event production, then the client can only
 progress at the network rate. In particular, if the network link
-to the the server is down, the client will be blocked.
+to the server is down, the client will be blocked.
 On the other hand, if the network link is up, but the server
 is down, the client will not be blocked when making log requests
 but the log events will be lost due to server unavailability.
@@ -75,7 +75,7 @@ It does this by attempting to open a new connection every
 
 The periodic task stops trying whenever a connection is established.
 It will restart attempting to open a new connection to the server
-when a previously open connection is droppped.
+when a previously open connection is dropped.
  */
 class LOG4CXX_EXPORT SocketAppenderSkeleton : public AppenderSkeleton
 {
@@ -159,7 +159,7 @@ class LOG4CXX_EXPORT SocketAppenderSkeleton : public AppenderSkeleton
 		void setSocketSubclass(const LogString& newSubclass);
 
 		/**
-		The class name used for the helpers::Socket interface implemention.
+		The class name used for the helpers::Socket interface implementation.
 		*/
 		const LogString& getSocketSubclass() const;
 

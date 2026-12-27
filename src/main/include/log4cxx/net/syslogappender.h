@@ -111,7 +111,7 @@ class LOG4CXX_EXPORT SyslogAppender : public AppenderSkeleton
 		void setOption(const LogString& option, const LogString& value) override;
 
 		/**
-		The <b>SyslogHost</b> option is the name of the the syslog host
+		The <b>SyslogHost</b> option is the name of the syslog host
 		where log output should go.
 		<b>WARNING</b> If the SyslogHost is not set, then this appender
 		will fail.

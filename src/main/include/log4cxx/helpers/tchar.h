@@ -123,7 +123,7 @@
 * don't consider a log4cxx internal, please file a
 * bug report or post a message to one of the mailing lists.
 *
-* wchar_t literals should be preferred in log requests since
+* wchar_t literals should be preferred in log requests
 * since they eliminate potential encoding confusion
 * when the development and deployment encodings are different.
 *

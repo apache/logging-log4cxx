@@ -215,7 +215,7 @@ class LOG4CXX_EXPORT FileAppender : public WriterAppender
 
 		/**
 		 *   Replaces double backslashes with single backslashes
-		 *   for compatibility with paths from earlier XML configurations files.
+		 *   for compatibility with paths from earlier XML configuration files.
 		 *   @param name file name
 		 *   @return corrected file name
 		 */

@@ -93,7 +93,7 @@ class LOG4CXX_EXPORT MDC
 		static bool get(const LogString& key, LogString& dest);
 
 		/**
-		* Remove the the context identified by the <code>key</code>
+		* Remove the context identified by the <code>key</code>
 		* parameter.
 		*  @param key context identifier.
 		* @return value if key had been set, empty if not.
@@ -126,7 +126,7 @@ class LOG4CXX_EXPORT MDC
 		* */
 		static std::wstring get(const std::wstring& key);
 		/**
-		* Remove the the context identified by the <code>key</code>
+		* Remove the context identified by the <code>key</code>
 		* parameter.
 		*  @param key context identifier.
 		* @return value if key had been set, empty if not.
@@ -160,7 +160,7 @@ class LOG4CXX_EXPORT MDC
 		* */
 		static CFStringRef get(const CFStringRef& key);
 		/**
-		* Remove the the context identified by the <code>key</code>
+		* Remove the context identified by the <code>key</code>
 		* parameter.
 		*  @param key context identifier.
 		* @return value if key had been set, empty if not.
@@ -168,7 +168,7 @@ class LOG4CXX_EXPORT MDC
 		static CFStringRef remove(const CFStringRef& key);
 #endif
 		/**
-		* Remove the the context identified by the <code>key</code>
+		* Remove the context identified by the <code>key</code>
 		* parameter.
 		*  @param key context identifier.
 		* @param prevValue buffer to which previous value is appended.

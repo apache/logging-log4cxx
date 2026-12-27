@@ -116,7 +116,7 @@ void WriterAppender::WriterAppenderPriv::shutdown()
 	{
 		try
 		{
-			// before closing we have to output out layout's footer
+			// before closing we have to output our layout's footer
 			//
 			//   Using the object's pool since this is a one-shot operation
 			//    and pool is likely to be reclaimed soon when appender is destructed.
