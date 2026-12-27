@@ -29,6 +29,7 @@
 #include <log4cxx/level.h>
 #include <log4cxx/helpers/class.h>
 #include <log4cxx/helpers/loader.h>
+#include <log4cxx/helpers/loglog.h>
 #include <log4cxx/helpers/system.h>
 #include <log4cxx/helpers/transcoder.h>
 #include <log4cxx/file.h>
@@ -54,13 +55,22 @@ struct LogStringChain
 };
 
 /// Is \c item referenced in \c path
-bool isRecursiveReference(const LogString& newkey, const LogStringChain* path)
+bool isRecursiveReference(const LogString& newkey, const LogStringChain* path, int depth = 0)
 {
+	if (100 < depth)
+	{
+		LogString msg(LOG4CXX_STR("The variable ${"));
+		msg.append(path->item);
+		msg.append(LOG4CXX_STR("} definition depth is greater than 100 at ${"));
+		msg.append(newkey);
+		msg.append(LOG4CXX_STR("}"));
+		throw helpers::IllegalArgumentException(msg);
+	}
 	bool result = false;
 	if (path->item == newkey)
 		result = true;
 	else if (path->parent)
-		result = isRecursiveReference(newkey, path->parent);
+		result = isRecursiveReference(newkey, path->parent, depth + 1);
 	return result;
 }
 
@@ -140,7 +150,13 @@ LogString substVarsSafely(const LogString& val, const helpers::Properties& props
 					LogString recursiveReplacement = substVarsSafely(replacement, props, &current);
 					sbuf.append(recursiveReplacement);
 				}
-
+				if (10000 < sbuf.size())
+				{
+					LogString msg(LOG4CXX_STR("The variable ${"));
+					msg.append(key);
+					msg.append(LOG4CXX_STR("} expansion exceeds 10000 characters"));
+					throw helpers::IllegalArgumentException(msg);
+				}
 				i = k + DELIM_STOP_LEN;
 			}
 		}
