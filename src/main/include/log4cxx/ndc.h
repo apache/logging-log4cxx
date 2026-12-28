@@ -44,7 +44,7 @@ That is, <em><b>contexts are managed on a per thread basis</b></em>.
 
 For example, a servlet can build a per client request context
 consisting of the client's host name and other information contained in
-the the request. <em>Cookies</em> are another source of distinctive
+the request. <em>Cookies</em> are another source of distinctive
 information.
 
 Contexts can be nested:

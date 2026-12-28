@@ -168,7 +168,7 @@ class LOG4CXX_EXPORT TelnetAppender : public AppenderSkeleton
 		void setSocketSubclass(const LogString& newSubclass);
 
 		/**
-		The class name used for the helpers::ServerSocket interface implemention.
+		The class name used for the helpers::ServerSocket interface implementation.
 		*/
 		const LogString& getSocketSubclass() const;
 

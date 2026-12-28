@@ -62,7 +62,7 @@ namespace db
  * |class|The class that the log message was in|
  * |time|The time of the log message|
  * |shortfilename|The short filename where the log message is from|
- * |fullfilename|The full filename where the log mesasge is from|
+ * |fullfilename|The full filename where the log message is from|
  * |location|The location of the log message|
  * |line|The line where the log message appears|
  * |message|The log message|
@@ -149,12 +149,12 @@ class LOG4CXX_EXPORT DBAppender : public AppenderSkeleton
                 void append( const spi::LoggingEventPtr& event ) override;
 
                 /**
-                * Set pre-formated statement eg: insert into LogTable (msg) values (?)
+                * Set pre-formatted statement eg: insert into LogTable (msg) values (?)
                 */
                 void setSql(const LogString& s);
 
                 /**
-                * Returns pre-formated statement eg: insert into LogTable (msg) values (?)
+                * Returns pre-formatted statement eg: insert into LogTable (msg) values (?)
                 */
                 const LogString& getSql() const;
 

@@ -217,12 +217,12 @@ class LOG4CXX_EXPORT ODBCAppender : public AppenderSkeleton
 
 	public:
 		/**
-		* Set pre-formated statement eg: insert into LogTable (msg) values ("%m")
+		* Set pre-formatted statement eg: insert into LogTable (msg) values ("%m")
 		*/
 		void setSql(const LogString& s);
 
 		/**
-		* Returns pre-formated statement eg: insert into LogTable (msg) values ("%m")
+		* Returns pre-formatted statement eg: insert into LogTable (msg) values ("%m")
 		*/
 		const LogString& getSql() const;
 
