@@ -263,6 +263,21 @@ if(${ENABLE_FMT_LAYOUT})
     target_link_libraries(log4cxx PUBLIC fmt::fmt)
 endif()
 
+# --- Bounds checks of the C++ standard library -------------------------------
+# These checks are meant for release builds: an out-of-range access to a
+# std::vector or a std::basic_string stops the program instead of reading or
+# writing other memory.  Each library ignores the macros of the others.
+option(LOG4CXX_BOUNDS_CHECKS
+  "Check accesses to C++ standard library containers at run time" OFF)
+
+if(LOG4CXX_BOUNDS_CHECKS)
+  target_compile_definitions(log4cxx PRIVATE
+    _GLIBCXX_ASSERTIONS
+    _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST
+    _MSVC_STL_HARDENING=1
+  )
+endif()
+
 # --- Safe Buffers Programming Model enforcement ------------------------------
 # Translation units below have been migrated to the Safe Buffers Programming
 # Model: raw C buffers and pointer arithmetic over untrusted input are replaced

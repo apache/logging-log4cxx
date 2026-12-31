@@ -50,6 +50,7 @@ do
     -DBUILD_TESTING=OFF \
     -DBUILD_EXAMPLES=OFF \
     -DBUILD_FUZZERS=ON \
+    -DLOG4CXX_BOUNDS_CHECKS=ON \
     -DLOG4CXX_CHAR="${encoding}" \
     ..
   cmake --build . -j
