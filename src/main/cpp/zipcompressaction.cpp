@@ -22,6 +22,7 @@
 #include <log4cxx/helpers/pool.h>
 #include <log4cxx/helpers/transcoder.h>
 #include <log4cxx/private/action_priv.h>
+#include <log4cxx/private/filepermissions.h>
 #include <log4cxx/helpers/loglog.h>
 
 using namespace LOG4CXX_NS;
@@ -145,6 +146,20 @@ bool ZipCompressAction::execute(  ) const
 	if (exitCode != 0)
 	{
 		throw SubProcessFailure(LOG4CXX_STR("zip"), exitCode, reason);
+	}
+
+	//
+	//   zip creates the archive using the process umask,
+	//   so the permissions of the source file can only be applied now
+	//
+	stat = FilePermissions::set(priv->destination.getAPRPath()
+		, FilePermissions::get(priv->source.getAPRPath(), aprpool)
+		, aprpool
+		);
+
+	if (stat != APR_SUCCESS && !APR_STATUS_IS_ENOTIMPL(stat))
+	{
+		LogLog::warn(Exception::makeMessage(LOG4CXX_STR("Unable to set the permissions of ") + priv->destination.getPath(), stat));
 	}
 
 	if (priv->deleteSource)

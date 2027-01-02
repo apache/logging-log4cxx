@@ -327,7 +327,7 @@ void MultiprocessRollingFileAppender::MultiprocessRollingFileAppenderPriv::reope
 		pTimeBased->loadLastFileName();
 #endif
 	this->targetFile.setPath(fileName);
-	auto os = std::make_shared<FileOutputStream>(fileName, true, this->lazyFileCreation);
+	auto os = std::make_shared<FileOutputStream>(fileName, true, this->lazyFileCreation, this->filePermissions);
 	this->setWriter(this->createWriter(os));
 }
 

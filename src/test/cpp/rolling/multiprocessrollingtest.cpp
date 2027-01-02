@@ -16,9 +16,11 @@
  */
 
 #include "../util/compare.h"
+#include "../util/filemode.h"
 #include "../logunit.h"
 #include "../insertwide.h"
 #include <log4cxx/logmanager.h>
+#include <log4cxx/patternlayout.h>
 #include <log4cxx/xml/domconfigurator.h>
 #include <log4cxx/rolling/multiprocessrollingfileappender.h>
 #include <log4cxx/rolling/sizebasedtriggeringpolicy.h>
@@ -57,6 +59,9 @@ LOGUNIT_CLASS(MultiprocessRollingTest)
 	LOGUNIT_TEST(test2);
 	LOGUNIT_TEST(test3);
 	LOGUNIT_TEST(test4);
+#ifndef _WIN32
+	LOGUNIT_TEST(testFilePermissions);
+#endif
 	LOGUNIT_TEST_SUITE_END();
 
 public:
@@ -324,6 +329,35 @@ public:
 		for (auto& count : messageCount)
 			LOGUNIT_ASSERT_EQUAL(count, messageCount.front());
 	}
+
+#ifndef _WIN32
+	/**
+	 * Tests that the FilePermissions option applies to a file reopened after a rollover by another process.
+	 */
+	void testFilePermissions()
+	{
+		UmaskSetter umaskSetter(022);
+		const std::string path("output/rolling/multiprocess-permissions.log");
+		std::filesystem::create_directories("output/rolling");
+		std::filesystem::remove(path);
+		auto appender = std::make_shared<rolling::MultiprocessRollingFileAppender>();
+		appender->setLayout(std::make_shared<PatternLayout>(LOG4CXX_STR("%m%n")));
+		appender->setFile(LOG4CXX_STR("output/rolling/multiprocess-permissions.log"));
+		appender->setOption(LOG4CXX_STR("FilePermissions"), LOG4CXX_STR("rw-------"));
+		appender->activateOptions();
+		LOGUNIT_ASSERT_EQUAL(0600, getFileMode(path));
+
+		// Do what the other process would do
+		std::filesystem::rename(path, path + ".1");
+
+		auto logger = Logger::getLogger("MultiprocessFilePermissions");
+		logger->setAdditivity(false);
+		logger->addAppender(appender);
+		LOG4CXX_INFO(logger, "trigger reopen");
+		logger->removeAppender(appender);
+		LOGUNIT_ASSERT_EQUAL(0600, getFileMode(path));
+	}
+#endif
 
 private:
 

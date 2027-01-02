@@ -128,6 +128,7 @@ target_sources(log4cxx
   fileinputstream.cpp
   filelocationpatternconverter.cpp
   fileoutputstream.cpp
+  filepermissions.cpp
   filerenameaction.cpp
   filewatchdog.cpp
   filter.cpp

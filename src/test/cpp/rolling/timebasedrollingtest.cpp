@@ -29,7 +29,9 @@
 #include <iostream>
 #include <log4cxx/helpers/pool.h>
 #include <log4cxx/helpers/stringhelper.h>
+#include <log4cxx/helpers/transcoder.h>
 #include "../util/compare.h"
+#include "../util/filemode.h"
 #include "../logunit.h"
 
 #include <fstream>
@@ -88,6 +90,9 @@ LOGUNIT_CLASS(TimeBasedRollingTest)
 	LOGUNIT_TEST(test6);
 	LOGUNIT_TEST(test7);
 	LOGUNIT_TEST(rollIntoDir);
+#ifndef _WIN32
+	LOGUNIT_TEST(testFilePermissions);
+#endif
 #if LOG4CXX_HAS_MULTIPROCESS_ROLLING_FILE_APPENDER
 	LOGUNIT_TEST(unterminatedMultiprocessMapFile);
 #endif
@@ -706,6 +711,43 @@ public:
 		this->logMsgAndSleep(	pool, nrOfLogMsgs, __LOG4CXX_FUNC__, __LINE__);
 		this->checkFilesExist(	pool, LOG4CXX_STR("test6."), fnames, 0, __LINE__);
 	}
+
+#ifndef _WIN32
+	/**
+	 * With compression, activeFileName left blank, using the FilePermissions option.
+	 */
+	void testFilePermissions()
+	{
+		UmaskSetter umaskSetter(022);
+		LogString fnames[3];
+		Pool pool;
+		this->buildTsFnames<3>(pool, LOG4CXX_STR("permissions-"), fnames, true);
+		for (auto& fname : fnames)
+		{
+			File(fname).deleteFile();
+			File(fname.substr(0, fname.length() - 3)).deleteFile(); // Without .gz
+		}
+
+		auto tbrp = std::make_shared<TimeBasedRollingPolicy>();
+		tbrp->setFileNamePattern(LOG4CXX_STR("" DIR_PRE_OUTPUT "permissions-%d{" DATE_PATTERN "}.gz"));
+		tbrp->activateOptions();
+		auto rfa = std::make_shared<RollingFileAppender>();
+		rfa->setLayout(std::make_shared<PatternLayout>(PATTERN_LAYOUT));
+		rfa->setRollingPolicy(tbrp);
+		rfa->setOption(LOG4CXX_STR("FilePermissions"), LOG4CXX_STR("rw-------"));
+		rfa->activateOptions();
+		logger->addAppender(rfa);
+
+		this->logMsgAndSleep(pool, 3, __LOG4CXX_FUNC__, __LINE__, 0, 1);
+		for (int i = 0; i < 2; ++i)
+		{
+			LOG4CXX_ENCODE_CHAR(archive, fnames[i]);
+			LOGUNIT_ASSERT_EQUAL(0600, getFileMode(archive));
+		}
+		LOG4CXX_ENCODE_CHAR(active, rfa->getFile());
+		LOGUNIT_ASSERT_EQUAL(0600, getFileMode(active));
+	}
+#endif
 
 #if LOG4CXX_HAS_MULTIPROCESS_ROLLING_FILE_APPENDER
 	void unterminatedMultiprocessMapFile()

@@ -20,6 +20,8 @@
 #include <log4cxx/helpers/pool.h>
 #include <log4cxx/helpers/exception.h>
 #include <log4cxx/helpers/bytebuffer.h>
+#include <log4cxx/helpers/loglog.h>
+#include <log4cxx/private/filepermissions.h>
 #include <apr_file_io.h>
 
 using namespace LOG4CXX_NS;
@@ -27,14 +29,15 @@ using namespace LOG4CXX_NS::helpers;
 
 struct FileOutputStream::FileOutputStreamPrivate
 {
-	FileOutputStreamPrivate(const LogString& filename, bool append)
-		: path(filename), logAppend(append)
+	FileOutputStreamPrivate(const LogString& filename, bool append, apr_fileperms_t permissions = APR_OS_DEFAULT)
+		: path(filename), logAppend(append), perm(permissions)
 		{}
 
 	File path;
 	Pool pool;
 	apr_file_t* fileptr{ nullptr };
 	bool logAppend;
+	apr_fileperms_t perm;
 	void open();
 };
 
@@ -49,9 +52,22 @@ FileOutputStream::FileOutputStream(const LogString& filename, bool append, bool 
 	}
 }
 
-void FileOutputStream::FileOutputStreamPrivate::open()
+FileOutputStream::FileOutputStream(const LogString& filename, bool append, bool lazyOpen, const LogString& permissions)
 {
 	apr_fileperms_t perm = APR_OS_DEFAULT;
+	if (!permissions.empty() && !FilePermissions::parse(permissions, perm))
+	{
+		throw IllegalArgumentException(LOG4CXX_STR("Invalid file permissions: ") + permissions);
+	}
+	m_priv = std::make_unique<FileOutputStreamPrivate>(filename, append, perm);
+	if (!lazyOpen)
+	{
+		m_priv->open();
+	}
+}
+
+void FileOutputStream::FileOutputStreamPrivate::open()
+{
 	apr_int32_t flags = APR_WRITE | APR_CREATE;
 
 	if (this->logAppend)
@@ -63,11 +79,20 @@ void FileOutputStream::FileOutputStreamPrivate::open()
 		flags |= APR_TRUNCATE;
 	}
 
-	apr_status_t stat = apr_file_open(&this->fileptr, this->path.getAPRPath(), flags, perm, this->pool.getAPRPool());
+	apr_status_t stat = apr_file_open(&this->fileptr, this->path.getAPRPath(), flags, this->perm, this->pool.getAPRPool());
 
 	if (stat != APR_SUCCESS)
 	{
 		throw IOException(this->path.getAPRPath(), stat);
+	}
+
+	// A new file already has no more than the requested permissions,
+	// but the umask may have removed some and an existing file is not changed by opening it.
+	stat = FilePermissions::set(this->path.getAPRPath(), this->perm, this->pool.getAPRPool());
+
+	if (stat != APR_SUCCESS)
+	{
+		LogLog::warn(Exception::makeMessage(LOG4CXX_STR("Unable to set the permissions of ") + this->path.getPath(), stat));
 	}
 }
 

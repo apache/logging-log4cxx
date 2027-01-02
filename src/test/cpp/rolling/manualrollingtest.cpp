@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 #include "../util/compare.h"
+#include "../util/filemode.h"
 #include "../insertwide.h"
 #include "../logunit.h"
 #include <apr_time.h>
@@ -28,6 +29,7 @@
 #include <log4cxx/propertyconfigurator.h>
 #include <log4cxx/rolling/rollingfileappender.h>
 #include <log4cxx/helpers/stringhelper.h>
+#include <log4cxx/helpers/transcoder.h>
 #include <log4cxx/consoleappender.h>
 #include <log4cxx/helpers/exception.h>
 #include <log4cxx/helpers/fileoutputstream.h>
@@ -55,6 +57,10 @@ LOGUNIT_CLASS(ManualRollingTest)
 	LOGUNIT_TEST(test5);
 	LOGUNIT_TEST(testShortFileNamePattern);
 	LOGUNIT_TEST(create_directories);
+#ifndef _WIN32
+	LOGUNIT_TEST(testFilePermissions);
+	LOGUNIT_TEST(testArchivePermissions);
+#endif
 	LOGUNIT_TEST_SUITE_END();
 
 	LoggerPtr root;
@@ -353,6 +359,70 @@ public:
 		LOGUNIT_ASSERT_EQUAL(true, File(filenamePatternPrefix + LOG4CXX_STR("/file-0.gz")).exists());
 		LOGUNIT_ASSERT_EQUAL(true, File(filenamePatternPrefix + LOG4CXX_STR("/file-1.gz")).exists());
 	}
+
+#ifndef _WIN32
+	/**
+	 * Roll over output/\c name.log into output/\c name.0\c suffix
+	 * after optionally changing the permissions of the active file to \c activeMode.
+	 */
+	void rolloverOnce(const std::string& name, const std::string& suffix, const LogString& permissions, int activeMode = 0)
+	{
+		const std::string prefix = "output/" + name;
+		File(prefix + ".log").deleteFile();
+		File(prefix + ".0" + suffix).deleteFile();
+		LOG4CXX_DECODE_CHAR(fileName, prefix + ".log");
+		LOG4CXX_DECODE_CHAR(fileNamePattern, prefix + ".%i" + suffix);
+
+		auto fwrp = std::make_shared<FixedWindowRollingPolicy>();
+		fwrp->setMinIndex(0);
+		fwrp->setFileNamePattern(fileNamePattern);
+		auto rfa = std::make_shared<RollingFileAppender>();
+		rfa->setLayout(std::make_shared<PatternLayout>(LOG4CXX_STR("%m\n")));
+		rfa->setFile(fileName);
+		rfa->setRollingPolicy(fwrp);
+		rfa->setOption(LOG4CXX_STR("FilePermissions"), permissions);
+		rfa->activateOptions();
+		root->addAppender(rfa);
+
+		LOG4CXX_DEBUG(logger, "Hello");
+		if (activeMode)
+			LOGUNIT_ASSERT_EQUAL(0, chmod((prefix + ".log").c_str(), static_cast<mode_t>(activeMode)));
+		LOGUNIT_ASSERT(rfa->rollover());
+		root->removeAppender(rfa);
+	}
+
+	/**
+	 * Tests that the FilePermissions option applies to each new active file and to the rolled over file.
+	 */
+	void testFilePermissions()
+	{
+		UmaskSetter umaskSetter(022);
+		for (std::string suffix : {"", ".gz", ".zip"})
+		{
+			// 0660 includes a permission that is excluded by the umask
+			rolloverOnce("manual-permissions", suffix, LOG4CXX_STR("rw-rw----"));
+			LOGUNIT_ASSERT_EQUAL(0660, getFileMode("output/manual-permissions.log"));
+			LOGUNIT_ASSERT_EQUAL(0660, getFileMode("output/manual-permissions.0" + suffix));
+		}
+	}
+
+	/**
+	 * Tests that the rolled over file keeps the permissions of the active file.
+	 */
+	void testArchivePermissions()
+	{
+		UmaskSetter umaskSetter(022);
+		for (std::string suffix : {"", ".gz", ".zip"})
+		{
+			rolloverOnce("manual-archive", suffix, LogString(), 0600);
+			LOGUNIT_ASSERT_EQUAL(0644, getFileMode("output/manual-archive.log"));
+			LOGUNIT_ASSERT_EQUAL(0600, getFileMode("output/manual-archive.0" + suffix));
+
+			rolloverOnce("manual-archive", suffix, LogString());
+			LOGUNIT_ASSERT_EQUAL(0644, getFileMode("output/manual-archive.0" + suffix));
+		}
+	}
+#endif
 
 };
 

@@ -28,6 +28,7 @@
 #include "log4cxx/helpers/threadutility.h"
 #include <log4cxx/private/writerappender_priv.h>
 #include <log4cxx/private/fileappender_priv.h>
+#include <log4cxx/private/filepermissions.h>
 #include <limits>
 #include <mutex>
 
@@ -125,6 +126,10 @@ void FileAppender::setOption(const LogString& option,
 	{
 		std::lock_guard<std::recursive_mutex> lock(_priv->mutex);
 		_priv->lazyFileCreation = OptionConverter::toBoolean(value, false);
+	}
+	else if (StringHelper::equalsIgnoreCase(option, LOG4CXX_STR("FILEPERMISSIONS"), LOG4CXX_STR("filepermissions")))
+	{
+		setFilePermissions(value);
 	}
 	else
 	{
@@ -298,13 +303,13 @@ void FileAppender::FileAppenderPriv::open()
 			}
 		}
 
-		outStream = std::make_shared<FileOutputStream>(this->targetFile.getPath(), this->fileAppend, true);
+		outStream = std::make_shared<FileOutputStream>(this->targetFile.getPath(), this->fileAppend, true, this->filePermissions);
 	}
 	else
 	{
 		try
 		{
-			outStream = std::make_shared<FileOutputStream>(this->targetFile.getPath(), this->fileAppend);
+			outStream = std::make_shared<FileOutputStream>(this->targetFile.getPath(), this->fileAppend, false, this->filePermissions);
 		}
 		catch (const IOException&)
 		{
@@ -316,7 +321,7 @@ void FileAppender::FileAppenderPriv::open()
 
 				if (!parentDir.exists() && parentDir.mkdirs())
 				{
-					outStream = std::make_shared<FileOutputStream>(this->targetFile.getPath(), this->fileAppend);
+					outStream = std::make_shared<FileOutputStream>(this->targetFile.getPath(), this->fileAppend, false, this->filePermissions);
 				}
 				else
 				{
@@ -413,5 +418,26 @@ void FileAppender::setLazyFileCreation(bool newValue)
 bool FileAppender::getLazyFileCreation() const
 {
 	return _priv->lazyFileCreation;
+}
+
+void FileAppender::setFilePermissions(const LogString& newValue)
+{
+	std::lock_guard<std::recursive_mutex> lock(_priv->mutex);
+	apr_fileperms_t perm = APR_OS_DEFAULT;
+	if (newValue.empty() || FilePermissions::parse(newValue, perm))
+	{
+		_priv->filePermissions = newValue;
+	}
+	else
+	{
+		LogLog::warn(LOG4CXX_STR("Ignoring invalid FilePermissions value [") + newValue
+			+ LOG4CXX_STR("] for appender [") + _priv->name
+			+ LOG4CXX_STR("]. The expected form is rw-r-----"));
+	}
+}
+
+LogString FileAppender::getFilePermissions() const
+{
+	return _priv->filePermissions;
 }
 
