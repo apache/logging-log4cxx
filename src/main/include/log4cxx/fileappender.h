@@ -124,11 +124,15 @@ class LOG4CXX_EXPORT FileAppender : public WriterAppender
 		LazyFileCreation | True,False | False |
 		ImmediateFlush | True,False | False |
 		BufferSize | (\ref bufferSz1 "1") | 8 KB |
+		FilePermissions | (\ref filePerms1 "2") | - |
 
 		\anchor bufferSz1 (1) An integer in the range 0 - 2^31.
 		 You can specify the value with the suffixes "KB" or "MB" so that the integer is
 		 interpreted being expressed respectively in kilobytes or megabytes.
 		 For example, the value "10KB" will be interpreted as 10240.
+
+		\anchor filePerms1 (2) The read, write and execute permissions of the owner, the group and others,
+		 for example <code>rw-r-----</code>. Refer to #setFilePermissions for more information.
 
 		\sa AppenderSkeleton::setOption()
 		*/
@@ -212,6 +216,39 @@ class LOG4CXX_EXPORT FileAppender : public WriterAppender
 		Get the value of the <b>LazyFileCreation</b> option.
 		*/
 		bool getLazyFileCreation() const;
+
+		/**
+		Give the log file the permissions \c newValue.
+
+		The <b>FilePermissions</b> option takes a nine character string in the form <code>rwxrwxrwx</code>
+		(the permissions of the owner, the group and others),
+		where <code>-</code> is a permission that is not granted.
+		For example, use <code>rw-------</code> to prevent access by other users.
+		Any other value is ignored with a warning.
+
+		The permissions are set each time the appender opens the log file, including after a rollover.
+		This means the permissions of a log file that already exists are also changed.
+		They are set exactly as specified, irrespective of the process umask.
+
+		A rolled over file keeps the permissions of the log file, also when it is compressed.
+		Note: The <code>zip</code> program creates the archive using the process umask,
+		so the permissions of a <code>.zip</code> file are only set after that program has finished.
+
+		By default (or if \c newValue is empty) a new file has the permissions allowed by the process umask
+		and the permissions of an existing file are not changed.
+
+		This option is not supported on Windows, where
+		the file has the access rights it inherits from its directory.
+
+		Note: Behavior change occurs when
+		#activateOptions is called, not when the options are set.
+		*/
+		void setFilePermissions(const LogString& newValue);
+
+		/**
+		Get the value of the <b>FilePermissions</b> option.
+		*/
+		LogString getFilePermissions() const;
 
 		/**
 		 *   Replaces double backslashes with single backslashes

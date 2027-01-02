@@ -75,6 +75,11 @@ struct FileAppender::FileAppenderPriv : public WriterAppender::WriterAppenderPri
 	bool lazyFileCreation{ false };
 
 	/**
+	The permissions of the log file (for example <code>rw-r-----</code>).
+	Determined by the process umask when empty. */
+	LogString filePermissions;
+
+	/**
 	Control block shared with the periodic output buffer flush task.
 	The flush task only reaches this appender through the control block,
 	and the pointer in it is cleared (under the control block mutex)

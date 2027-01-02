@@ -22,6 +22,7 @@
 #include <log4cxx/helpers/pool.h>
 #include <log4cxx/helpers/transcoder.h>
 #include <log4cxx/private/action_priv.h>
+#include <log4cxx/private/filepermissions.h>
 #include <log4cxx/helpers/loglog.h>
 
 using namespace LOG4CXX_NS;
@@ -90,16 +91,25 @@ bool GZCompressAction::execute(  ) const
 		}
 
 		//
-		//   set child process output to destination file
+		//   set child process output to destination file,
+		//   which must not be accessible to more users than the source file
 		//
+		auto permissions = FilePermissions::get(priv->source.getAPRPath(), aprpool);
 		apr_file_t* child_out;
 		apr_int32_t flags = APR_FOPEN_READ | APR_FOPEN_WRITE |
 			APR_FOPEN_CREATE | APR_FOPEN_TRUNCATE;
-		stat = apr_file_open(&child_out, priv->destination.getAPRPath(), flags, APR_OS_DEFAULT, aprpool);
+		stat = apr_file_open(&child_out, priv->destination.getAPRPath(), flags, permissions, aprpool);
 
 		if (stat != APR_SUCCESS)
 		{
 			throw IOException(priv->destination.getName(), stat);
+		}
+
+		stat = FilePermissions::set(priv->destination.getAPRPath(), permissions, aprpool);
+
+		if (stat != APR_SUCCESS && !APR_STATUS_IS_ENOTIMPL(stat))
+		{
+			LogLog::warn(Exception::makeMessage(LOG4CXX_STR("Unable to set the permissions of ") + priv->destination.getPath(), stat));
 		}
 
 		stat =  apr_procattr_child_out_set(attr, child_out, NULL);

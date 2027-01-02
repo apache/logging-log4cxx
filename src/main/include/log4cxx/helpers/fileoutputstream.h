@@ -54,6 +54,16 @@ class LOG4CXX_EXPORT FileOutputStream : public OutputStream
 		and an existing file is truncated immediately if \c append is false.
 		*/
 		FileOutputStream(const LogString& filename, bool append = false, bool lazyOpen = false);
+
+		/**
+		As above, and give the file \c permissions (for example <code>rw-r-----</code>) when it is opened.
+		The process umask determines the permissions of a new file when \c permissions is empty.
+
+		\sa FileAppender::setFilePermissions()
+
+		@throws IllegalArgumentException if \c permissions is not empty and not in the form <code>rwxrwxrwx</code>.
+		*/
+		FileOutputStream(const LogString& filename, bool append, bool lazyOpen, const LogString& permissions);
 		virtual ~FileOutputStream();
 
 		using OutputStream::close;

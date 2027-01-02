@@ -27,6 +27,7 @@
 #include <log4cxx/rolling/rollingfileappender.h>
 #include <log4cxx/rolling/timebasedrollingpolicy.h>
 #include "logunit.h"
+#include "util/filemode.h"
 #include <apr_time.h>
 #include <apr_thread_proc.h>
 #include <fstream>
@@ -64,6 +65,10 @@ LOGUNIT_CLASS(FileAppenderTest)
 	LOGUNIT_TEST_SUITE(FileAppenderTest);
 	LOGUNIT_TEST(testDirectoryCreation);
 	LOGUNIT_TEST(testLazyFileCreation);
+#ifndef _WIN32
+	LOGUNIT_TEST(testFilePermissions);
+	LOGUNIT_TEST(testInvalidFilePermissions);
+#endif
 	LOGUNIT_TEST(testgetSetThreshold);
 	LOGUNIT_TEST(testIsAsSevereAsThreshold);
 	LOGUNIT_TEST(testFlushTaskRemovedAfterRename);
@@ -127,6 +132,85 @@ public:
 
 		LOGUNIT_ASSERT(File(fileName).exists());
 	}
+
+#ifndef _WIN32
+	/**
+	 * Tests that the FilePermissions option controls the access rights of the log file.
+	 */
+	void testFilePermissions()
+	{
+		UmaskSetter umaskSetter(022);
+		const std::string path("output/permissions.log");
+		auto openWith = [&path](const LogString& permissions, bool lazy)
+		{
+			LOG4CXX_DECODE_CHAR(fileName, path);
+			auto appender = std::make_shared<FileAppender>();
+			appender->setLayout(std::make_shared<PatternLayout>(LOG4CXX_STR("%m%n")));
+			appender->setFile(fileName);
+			appender->setLazyFileCreation(lazy);
+			if (!permissions.empty())
+				appender->setOption(LOG4CXX_STR("FilePermissions"), permissions);
+			LOGUNIT_ASSERT(appender->getFilePermissions() == permissions);
+			appender->activateOptions();
+			if (lazy)
+			{
+				auto logger = Logger::getLogger(LOG4CXX_STR("testFilePermissions"));
+				logger->setAdditivity(false);
+				logger->addAppender(appender);
+				LOG4CXX_INFO(logger, "trigger lazy file creation");
+				logger->removeAppender(appender);
+			}
+			return getFileMode(path);
+		};
+		for (bool lazy : {false, true})
+		{
+			// A new file
+			File(path).deleteFile();
+			LOGUNIT_ASSERT_EQUAL(0644, openWith(LogString(), lazy));
+			File(path).deleteFile();
+			LOGUNIT_ASSERT_EQUAL(0600, openWith(LOG4CXX_STR("rw-------"), lazy));
+			// Permissions excluded by the umask
+			File(path).deleteFile();
+			LOGUNIT_ASSERT_EQUAL(0660, openWith(LOG4CXX_STR("rw-rw----"), lazy));
+			// An existing file
+			LOGUNIT_ASSERT_EQUAL(0, chmod(path.c_str(), 0664));
+			LOGUNIT_ASSERT_EQUAL(0664, openWith(LogString(), lazy));
+			LOGUNIT_ASSERT_EQUAL(0640, openWith(LOG4CXX_STR("rw-r-----"), lazy));
+		}
+	}
+
+	/**
+	 * Tests that an invalid FilePermissions value does not change the option.
+	 */
+	void testInvalidFilePermissions()
+	{
+		auto appender = std::make_shared<FileAppender>();
+		appender->setOption(LOG4CXX_STR("FilePermissions"), LOG4CXX_STR("rw-r-----"));
+		for (auto value :
+			{ LOG4CXX_STR("0600")
+			, LOG4CXX_STR("rw-------x")
+			, LOG4CXX_STR("rw------")
+			, LOG4CXX_STR("wr-------")
+			, LOG4CXX_STR("rws------")
+			})
+		{
+			appender->setOption(LOG4CXX_STR("FilePermissions"), value);
+			LOGUNIT_ASSERT(appender->getFilePermissions() == LOG4CXX_STR("rw-r-----"));
+			bool rejected = false;
+			try
+			{
+				FileOutputStream(LOG4CXX_STR("output/permissions.log"), true, true, value);
+			}
+			catch (const IllegalArgumentException&)
+			{
+				rejected = true;
+			}
+			LOGUNIT_ASSERT(rejected);
+		}
+		appender->setOption(LOG4CXX_STR("FilePermissions"), LogString());
+		LOGUNIT_ASSERT(appender->getFilePermissions().empty());
+	}
+#endif
 
 	/**
 	 * Tests getThreshold and setThreshold.
