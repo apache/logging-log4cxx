@@ -1,12 +1,12 @@
 ﻿﻿To: announce@apache.org, dev@logging.apache.org
-Subject: [ANNOUNCE] Apache log4cxx 2.0.0 released
+Subject: [ANNOUNCE] Apache log4cxx 2.0.1 released
 
 Hi,
 
-The Apache log4cxx team is pleased to announce the 2.0.0 release.
+Apache Log4cxx team is pleased to announce the 2.0.1 release.
 
 For the list of new features and issues corrected, see:
-https://logging.apache.org/log4cxx/changelog.html#rel_2_0_0
+https://logging.apache.org/log4cxx/changelog.html#rel_2_0_1
 
 For official release downloads, see:
 https://logging.apache.org/log4cxx/download.html
